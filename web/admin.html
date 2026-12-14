@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Grok Gateway · 管理后台</title>
+  <script src="/assets/lucide-icons.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -50,6 +51,32 @@
 
     .stack-lg > * + * { margin-top: 32px; }
 
+    /* Lucide Icons & Blur/Scale Crossfade */
+    .icon {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .icon-swap {
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-swap > .icon-layer {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 220ms var(--ease-micro), filter 220ms var(--ease-micro), transform 220ms var(--ease-micro);
+    }
+
+    .icon-swap > .icon-a { opacity: 1; transform: scale(1); filter: blur(0px); }
+    .icon-swap > .icon-b { opacity: 0; transform: scale(0.25); filter: blur(4px); color: var(--status-ok); }
+    .icon-swap.is-done > .icon-a { opacity: 0; transform: scale(0.25); filter: blur(4px); }
+    .icon-swap.is-done > .icon-b { opacity: 1; transform: scale(1); filter: blur(0px); }
+
+    /* Header */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -60,7 +87,7 @@
 
     .brand-group {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       gap: 10px;
     }
 
@@ -71,49 +98,39 @@
       letter-spacing: -0.015em;
     }
 
-    .role-badge {
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: var(--bg-l2);
-      color: var(--text-secondary);
+    /* Non-clickable role label: distinct from clickable L2 pills */
+    .role-label {
       font-size: 12px;
       font-weight: 500;
+      color: var(--text-muted);
     }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
-    /* Inline SVG Icons */
-    .icon {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      display: inline-block;
-      vertical-align: middle;
-    }
-    .icon-ok { color: var(--status-ok); }
-
-    /* Buttons (Zero borders, zero shadows, never wrap) */
+    /* Uniform Buttons — identical 36px height in topbar/modals, identical 32px height in icon groups */
     .btn {
       appearance: none;
       border: none;
       box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
       border-radius: 9999px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      line-height: 1.2;
+      line-height: 1;
+      height: 36px;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro), opacity 140ms var(--ease-micro);
     }
 
@@ -123,120 +140,66 @@
     .btn-primary {
       background: var(--text-primary);
       color: #FFFFFF;
-      padding: 9px 16px;
+      padding: 0 16px;
     }
-    .btn-primary:hover { background: #27272A; }
+    .btn-primary.has-icon { padding: 0 16px 0 14px; }
 
     .btn-secondary {
       background: var(--bg-l2);
       color: var(--text-primary);
-      padding: 9px 14px;
+      padding: 0 15px;
     }
-    .btn-secondary:hover { background: var(--bg-l3); }
+    .btn-secondary.has-icon { padding: 0 15px 0 13px; }
 
-    .btn-sm {
-      padding: 6px 12px;
-      font-size: 12px;
+    .btn-danger-text {
+      background: var(--bg-l2);
+      color: var(--status-err);
+      padding: 0 16px;
     }
 
+    .btn:focus-visible,
+    .pill:focus-visible,
+    .preset-pill:focus-visible,
+    .seg-btn:focus-visible,
+    .select:focus-visible {
+      outline: 2px solid rgba(24, 24, 27, 0.35);
+      outline-offset: 2px;
+    }
+
+    /* Uniform 32x32 circular icon buttons with 40x40 invisible hit area (never mixed with text pills) */
     .btn-icon {
+      position: relative;
       width: 32px;
       height: 32px;
       padding: 0;
       background: var(--bg-l2);
       color: var(--text-secondary);
     }
-    .btn-icon:hover {
-      background: var(--bg-l3);
-      color: var(--text-primary);
+
+    .btn-icon::after,
+    .btn-icon-dark::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
     }
 
     .btn-icon-dark {
+      position: relative;
       width: 32px;
       height: 32px;
       padding: 0;
       background: var(--text-primary);
       color: #FFFFFF;
     }
-    .btn-icon-dark:hover { background: #27272A; }
 
-    .btn-icon-danger:hover {
-      background: var(--bg-l3);
-      color: var(--status-err);
-    }
-
-    .btn-danger-text {
-      background: var(--bg-l2);
-      color: var(--status-err);
-      padding: 9px 16px;
-    }
-    .btn-danger-text:hover { background: var(--bg-l3); }
+    .btn-icon-warn { color: var(--status-warn); }
+    .btn-icon-ok { color: var(--status-ok); }
 
     .row-actions {
       display: inline-flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
-    }
-
-    /* Expiry Quick-Select Controls */
-    .field-block {
-      margin-top: 16px;
-    }
-
-    .field-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      margin-bottom: 8px;
-    }
-
-    .preset-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .preset-pill {
-      appearance: none;
-      border: none;
-      box-shadow: none;
-      border-radius: 9999px;
-      background: var(--bg-l2);
-      color: var(--text-primary);
-      padding: 6px 12px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
-    }
-    .preset-pill:hover { background: var(--bg-l3); }
-    .preset-pill:active { transform: scale(0.98); }
-    .preset-pill.active {
-      background: var(--text-primary);
-      color: #FFFFFF;
-    }
-
-    .custom-expiry-row {
-      margin-top: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .input.input-compact {
-      width: 96px;
-      flex: 0 0 96px;
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .expiry-preview {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--text-muted);
+      gap: 10px;
     }
 
     /* Status Grid */
@@ -262,6 +225,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      min-height: 32px;
     }
 
     .card-label {
@@ -271,7 +235,7 @@
     }
 
     .card-val {
-      margin-top: 12px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -288,7 +252,7 @@
     }
 
     .card-sub {
-      margin-top: 6px;
+      margin-top: 8px;
       font-size: 12px;
       color: var(--text-muted);
       word-break: break-word;
@@ -332,7 +296,7 @@
     .progress-fill.err { background: var(--status-err); }
 
     .quota-mini-list {
-      margin-top: 12px;
+      margin-top: 10px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -353,7 +317,7 @@
       line-height: 1;
     }
 
-    /* Interactive Model Pills (Icon-only morph, zero width shift) */
+    /* Interactive Model Pills */
     .catalog-pills {
       margin-top: 14px;
       display: flex;
@@ -365,9 +329,11 @@
       appearance: none;
       border: none;
       box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
       border-radius: 9999px;
       background: var(--bg-l2);
-      padding: 6px 12px 6px 14px;
+      height: 32px;
+      padding: 0 12px 0 14px;
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 500;
@@ -379,7 +345,6 @@
       cursor: pointer;
       transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
     }
-    .pill:hover { background: var(--bg-l3); }
     .pill:active { transform: scale(0.98); }
 
     .pill-suffix {
@@ -390,17 +355,10 @@
     }
     .pill-suffix.fast { color: var(--status-warn); }
 
-    .pill-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 14px;
-      height: 14px;
+    .pill-trailing {
       color: var(--text-muted);
       transition: color 140ms var(--ease-micro);
     }
-    .pill:hover .pill-icon { color: var(--text-primary); }
-    .pill.copied .pill-icon { color: var(--status-ok); }
 
     /* Analytics Card */
     .analytics-summary {
@@ -424,8 +382,6 @@
       letter-spacing: -0.025em;
       color: var(--text-primary);
     }
-
-    .kpi-val.warn { color: var(--status-warn); }
     .kpi-val.err { color: var(--status-err); }
 
     .model-bars {
@@ -464,23 +420,14 @@
       font-weight: 600;
     }
 
-    .traffic-chips {
+    /* Static traffic summary — clean caption, not dead-click pills */
+    .traffic-summary {
       margin-top: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip-static {
-      border-radius: 9999px;
-      background: var(--bg-l2);
-      padding: 4px 12px;
       font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
+      color: var(--text-muted);
     }
 
-    /* Section Header & Filter Controls */
+    /* Section Header & Uniform 32px Filter Bar */
     .section-head {
       display: flex;
       flex-wrap: wrap;
@@ -506,6 +453,8 @@
 
     .segmented {
       display: inline-flex;
+      align-items: center;
+      height: 32px;
       background: var(--bg-l2);
       padding: 3px;
       border-radius: 9999px;
@@ -518,12 +467,15 @@
       background: transparent;
       color: var(--text-secondary);
       border-radius: 9999px;
-      padding: 5px 12px;
+      height: 26px;
+      padding: 0 12px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
       transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
     }
 
@@ -538,9 +490,10 @@
       border: none;
       box-shadow: none;
       border-radius: 9999px;
+      height: 32px;
       background: var(--bg-l2);
       color: var(--text-primary);
-      padding: 6px 28px 6px 12px;
+      padding: 0 28px 0 12px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 500;
@@ -552,41 +505,43 @@
       background-repeat: no-repeat;
       transition: background-color 140ms var(--ease-micro);
     }
-    .select:hover { background-color: var(--bg-l3); }
 
-    /* Frameless Tables */
+    /* Frameless Tables — text start-aligned, numbers & actions end-aligned */
     .table-wrap { width: 100%; overflow-x: auto; }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      text-align: left;
+      text-align: start;
     }
 
     thead th {
       font-size: 12px;
       font-weight: 500;
       color: var(--text-secondary);
-      padding: 0 10px 10px;
+      text-align: start;
+      padding: 0 12px 10px;
       white-space: nowrap;
     }
-    thead th:first-child { padding-left: 4px; }
-    thead th:last-child { padding-right: 4px; text-align: right; }
+    thead th:first-child { padding-inline-start: 4px; }
+    thead th:last-child { padding-inline-end: 4px; }
 
     tbody tr {
       border-top: 1px solid var(--row-divider);
       transition: background-color 100ms ease;
     }
-    tbody tr:hover { background: var(--bg-l1); }
 
     tbody td {
-      padding: 11px 10px;
+      padding: 11px 12px;
       font-size: 13px;
       vertical-align: middle;
       white-space: nowrap;
     }
-    tbody td:first-child { padding-left: 4px; }
-    tbody td:last-child { padding-right: 4px; text-align: right; }
+    tbody td:first-child { padding-inline-start: 4px; }
+    tbody td:last-child { padding-inline-end: 4px; }
+
+    thead th.col-num,
+    tbody td.col-num { text-align: end; }
 
     .status-chip {
       display: inline-flex;
@@ -601,24 +556,64 @@
     .text-muted { color: var(--text-muted); font-size: 12px; }
     .text-sec { color: var(--text-secondary); font-size: 12px; }
 
-    .media-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      background: var(--bg-l2);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
     .empty-block {
       background: var(--bg-l1);
       border-radius: 16px;
       padding: 32px 24px;
       text-align: center;
       color: var(--text-secondary);
+    }
+
+    /* Expiry Quick-Select Controls */
+    .field-block { margin-top: 16px; }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-pill {
+      appearance: none;
+      border: none;
+      box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      color: var(--text-primary);
+      height: 30px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
+    }
+    .preset-pill:active { transform: scale(0.98); }
+    .preset-pill.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .custom-expiry-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .expiry-preview {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
     }
 
     /* Modals */
@@ -642,6 +637,9 @@
     .modal {
       width: 100%;
       max-width: 520px;
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--bg-l0);
       border-radius: 24px;
       padding: 28px;
@@ -669,12 +667,14 @@
       font-size: 18px;
       font-weight: 600;
       letter-spacing: -0.015em;
+      text-wrap: balance;
     }
 
     .modal-desc {
       margin: 8px 0 0;
       font-size: 13px;
       color: var(--text-secondary);
+      text-wrap: pretty;
     }
 
     .input {
@@ -683,7 +683,7 @@
       box-shadow: none;
       border-radius: 12px;
       background: var(--bg-l2);
-      padding: 11px 14px;
+      padding: 10px 14px;
       font-family: inherit;
       font-size: 13px;
       color: var(--text-primary);
@@ -694,6 +694,15 @@
     .input:focus {
       background: var(--bg-l0);
       box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.10);
+    }
+
+    .input.input-compact {
+      width: 88px;
+      height: 32px;
+      padding: 0 10px;
+      flex: 0 0 88px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
     }
 
     .secret-field {
@@ -738,15 +747,35 @@
       margin-top: 20px;
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 12px;
     }
 
     .hidden { display: none !important; }
+
+    @media (hover: hover) {
+      .btn-primary:hover { background: #27272A; }
+      .btn-secondary:hover { background: var(--bg-l3); }
+      .btn-danger-text:hover { background: var(--bg-l3); }
+      .btn-icon:hover { background: var(--bg-l3); color: var(--text-primary); }
+      .btn-icon-dark:hover { background: #27272A; }
+      .btn-icon-danger:hover { background: var(--bg-l3); color: var(--status-err); }
+      .btn-icon-warn:hover { background: var(--bg-l3); color: var(--status-warn); }
+      .btn-icon-ok:hover { background: var(--bg-l3); color: var(--status-ok); }
+      .pill:hover { background: var(--bg-l3); }
+      .pill:hover .pill-trailing { color: var(--text-primary); }
+      .preset-pill:not(.active):hover { background: var(--bg-l3); }
+      .select:hover { background-color: var(--bg-l3); }
+      tbody tr:hover { background: var(--bg-l1); }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+      }
+      .icon-swap > .icon-layer {
+        transform: scale(1) !important;
+        filter: blur(0px) !important;
       }
     }
   </style>
@@ -756,18 +785,21 @@
     <header class="topbar">
       <div class="brand-group">
         <h1 class="page-title">Grok Gateway</h1>
-        <span class="role-badge">管理后台</span>
+        <span class="role-label">管理后台</span>
       </div>
       <div class="actions">
-        <button id="syncBtn" class="btn btn-secondary" type="button" title="从上游刷新模型列表">
-          <span id="syncBtnIcon" class="icon"></span>
-          <span id="syncBtnLabel">刷新模型列表</span>
+        <button id="syncBtn" class="btn btn-secondary has-icon" type="button">
+          <span id="syncBtnSwap"></span>
+          <span>刷新模型列表</span>
         </button>
-        <button id="newKeyBtn" class="btn btn-primary" type="button">
-          <span id="newKeyBtnIcon" class="icon"></span>
+        <button id="newKeyBtn" class="btn btn-primary has-icon" type="button">
+          <span id="newKeyBtnIcon"></span>
           <span>新建虚拟 Key</span>
         </button>
-        <button id="logoutBtn" class="btn btn-icon" type="button" title="退出登录" aria-label="退出登录"></button>
+        <button id="logoutBtn" class="btn btn-secondary has-icon" type="button">
+          <span id="logoutBtnIcon"></span>
+          <span>退出</span>
+        </button>
       </div>
     </header>
 
@@ -949,12 +981,11 @@
   <script>
     (() => {
       const SESSION_KEY = 'grok_admin_token';
-      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const { createIcon, createSwapIcon, triggerSwap, writeClipboard } = window.LucideUI;
       let adminToken = sessionStorage.getItem(SESSION_KEY) || '';
       let activeRange = 'today';
       let logErrorsOnly = false;
       let logKeyID = '';
-      let cachedKeys = [];
 
       const $ = (id) => document.getElementById(id);
 
@@ -963,105 +994,6 @@
         if (className) node.className = className;
         if (text !== undefined && text !== null) node.textContent = String(text);
         return node;
-      }
-
-      const ICON_PATHS = {
-        copy: [
-          ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
-          ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
-        ],
-        check: [
-          ['polyline', { points: '20 6 9 17 4 12' }],
-        ],
-        refresh: [
-          ['path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
-          ['path', { d: 'M3 3v5h5' }],
-          ['path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }],
-          ['path', { d: 'M16 16h5v5' }],
-        ],
-        plus: [
-          ['line', { x1: '12', y1: '5', x2: '12', y2: '19' }],
-          ['line', { x1: '5', y1: '12', x2: '19', y2: '12' }],
-        ],
-        logout: [
-          ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }],
-          ['polyline', { points: '16 17 21 12 16 7' }],
-          ['line', { x1: '21', y1: '12', x2: '9', y2: '12' }],
-        ],
-        unlock: [
-          ['rect', { x: '3', y: '11', width: '18', height: '11', rx: '2', ry: '2' }],
-          ['path', { d: 'M7 11V7a5 5 0 0 1 9.9-1' }],
-        ],
-        close: [
-          ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
-          ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }],
-        ],
-        clock: [
-          ['circle', { cx: '12', cy: '12', r: '9' }],
-          ['polyline', { points: '12 7 12 12 15 14' }],
-        ],
-        trash: [
-          ['polyline', { points: '3 6 5 6 21 6' }],
-          ['path', { d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' }],
-          ['path', { d: 'M10 11v6' }],
-          ['path', { d: 'M14 11v6' }],
-          ['path', { d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' }],
-        ],
-      };
-
-      function makeIcon(name, extraClass) {
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.8');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('class', extraClass ? `icon ${extraClass}` : 'icon');
-        (ICON_PATHS[name] || []).forEach(([tag, attrs]) => {
-          const child = document.createElementNS(SVG_NS, tag);
-          Object.entries(attrs).forEach(([k, v]) => child.setAttribute(k, v));
-          svg.appendChild(child);
-        });
-        return svg;
-      }
-
-      function setIconSlot(slot, name, extraClass) {
-        slot.textContent = '';
-        slot.appendChild(makeIcon(name, extraClass));
-      }
-
-      async function writeClipboard(text) {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-      }
-
-      async function copyWithIconFeedback(iconSlot, text, hostEl) {
-        await writeClipboard(text);
-        if (hostEl) hostEl.classList.add('copied');
-        setIconSlot(iconSlot, 'check', 'icon-ok');
-        clearTimeout(iconSlot._copyTimer);
-        iconSlot._copyTimer = setTimeout(() => {
-          if (hostEl) hostEl.classList.remove('copied');
-          setIconSlot(iconSlot, 'copy');
-        }, 1200);
-      }
-
-      function flashIcon(slot, origIcon, doneIcon) {
-        setIconSlot(slot, doneIcon, 'icon-ok');
-        clearTimeout(slot._flashTimer);
-        slot._flashTimer = setTimeout(() => setIconSlot(slot, origIcon), 1200);
       }
 
       function formatTokens(n) {
@@ -1102,306 +1034,6 @@
         return v + 'ms';
       }
 
-      async function adminFetch(path, opts = {}) {
-        const headers = Object.assign({}, opts.headers || {}, {
-          'Authorization': `Bearer ${adminToken}`,
-        });
-        const resp = await fetch(path, Object.assign({}, opts, { headers }));
-        if (resp.status === 401) {
-          sessionStorage.removeItem(SESSION_KEY);
-          adminToken = '';
-          showLogin('管理员密码错误或会话已失效');
-          throw new Error('unauthorized');
-        }
-        if (resp.status === 429) {
-          const data = await resp.json().catch(() => ({}));
-          showLogin(`错误次数过多，请 ${data.retry_after_sec || 900} 秒后重试`);
-          throw new Error('rate_limited');
-        }
-        return resp;
-      }
-
-      function showLogin(msg) {
-        $('loginError').textContent = msg || '';
-        $('loginPassword').value = '';
-        $('loginBackdrop').classList.add('open');
-        setTimeout(() => $('loginPassword').focus(), 60);
-      }
-
-      function hideLogin() {
-        $('loginBackdrop').classList.remove('open');
-      }
-
-      function renderStatus(data) {
-        const grid = $('statusGrid');
-        grid.textContent = '';
-
-        const up = data.upstream || {};
-
-        // 1. Upstream CLIProxyAPI card (with exact target URL + probe latency)
-        const c1 = el('article', 'card');
-        const c1Top = el('div');
-        c1Top.appendChild(el('div', 'card-label', '上游 CLIProxyAPI'));
-        const v1 = el('div', 'card-val tabular');
-        v1.appendChild(el('span', 'dot ' + (up.cliproxy_reachable ? 'dot-ok' : 'dot-err')));
-        v1.appendChild(el('span', '', up.cliproxy_reachable ? `在线 (${up.probe_latency_ms || 0}ms)` : '不可达'));
-        c1Top.appendChild(v1);
-        if (up.cliproxy_base_url) {
-          c1Top.appendChild(el('div', 'card-detail mono', up.cliproxy_base_url));
-        }
-        c1.appendChild(c1Top);
-        const modeBits = [
-          up.mgmt_configured ? 'Management' : '降级模式',
-          up.api_key_configured ? '内部 Key 已配' : '无内部 Key',
-        ];
-        c1.appendChild(el('div', 'card-sub', modeBits.join(' · ')));
-        if (up.error) c1.appendChild(el('div', 'card-err', up.error));
-        grid.appendChild(c1);
-
-        // 2. xAI OAuth account card (full admin visibility: email + auth_index + status)
-        const c2 = el('article', 'card');
-        const c2Top = el('div');
-        c2Top.appendChild(el('div', 'card-label', 'xAI OAuth 绑定账号'));
-        const v2 = el('div', 'card-val');
-        const authOk = up.xai_auth_found && up.xai_auth_status === 'active';
-        v2.appendChild(el('span', 'dot ' + (authOk ? 'dot-ok' : (up.mgmt_configured ? 'dot-err' : 'dot-warn'))));
-        v2.appendChild(el('span', '', up.xai_auth_found ? (up.xai_auth_status || 'active') : (up.mgmt_configured ? '未找到凭证' : '未启用 Management')));
-        c2Top.appendChild(v2);
-        if (up.xai_auth_email) {
-          c2Top.appendChild(el('div', 'card-detail', up.xai_auth_email));
-        }
-        c2.appendChild(c2Top);
-        const authSub = [];
-        if (up.xai_auth_index) authSub.push(`index: ${up.xai_auth_index}`);
-        if (up.xai_auth_expires_at) authSub.push(`过期: ${formatTime(up.xai_auth_expires_at)}`);
-        c2.appendChild(el('div', 'card-sub mono tabular', authSub.join(' · ') || '配置 CLIPROXY_MGMT_SECRET 后自动识别'));
-        grid.appendChild(c2);
-
-        // 3. Upstream Quota Windows card (with Admin Force Refresh button)
-        const q = data.quota || {};
-        const c3 = el('article', 'card');
-        const c3Top = el('div');
-        const c3Head = el('div', 'card-head');
-        c3Head.appendChild(el('span', 'card-label', '账号池配额窗口'));
-        const forceQuotaBtn = el('button', 'btn btn-icon');
-        forceQuotaBtn.type = 'button';
-        forceQuotaBtn.title = '强制拉取最新配额（绕过防刷冷却）';
-        forceQuotaBtn.setAttribute('aria-label', '强制拉取最新配额');
-        setIconSlot(forceQuotaBtn, 'refresh');
-        forceQuotaBtn.addEventListener('click', async () => {
-          forceQuotaBtn.disabled = true;
-          try {
-            const resp = await adminFetch('/api/admin/quota/refresh', { method: 'POST' });
-            if (resp.ok) flashIcon(forceQuotaBtn, 'refresh', 'check');
-            await loadStatus();
-          } finally {
-            forceQuotaBtn.disabled = false;
-          }
-        });
-        c3Head.appendChild(forceQuotaBtn);
-        c3Top.appendChild(c3Head);
-
-        const windows = q.windows || [];
-        if (windows.length > 0) {
-          const list = el('div', 'quota-mini-list');
-          windows.forEach((w) => {
-            const item = el('div');
-            const pct = Math.max(0, Math.min(100, Number(w.used_percent) || 0));
-            const row = el('div', 'quota-mini-row');
-            row.appendChild(el('span', 'quota-mini-pct tabular', pct.toFixed(1) + '%'));
-            row.appendChild(el('span', 'text-muted tabular', `${formatTime(w.resets_at)} 重置`));
-            item.appendChild(row);
-            const track = el('div', 'progress-track');
-            const fill = el('div', 'progress-fill');
-            if (pct >= 95) fill.classList.add('err');
-            else if (pct >= 80) fill.classList.add('warn');
-            fill.style.width = `${pct}%`;
-            track.appendChild(fill);
-            item.appendChild(track);
-            list.appendChild(item);
-          });
-          c3Top.appendChild(list);
-        } else {
-          const emptyVal = el('div', 'card-val');
-          emptyVal.appendChild(el('span', 'dot dot-warn'));
-          emptyVal.appendChild(el('span', '', '暂无配额数据'));
-          c3Top.appendChild(emptyVal);
-        }
-        c3.appendChild(c3Top);
-        c3.appendChild(el('div', 'card-sub tabular', q.fetched_at ? `上次拉取：${formatTime(q.fetched_at)}` : '点击右上角图标可立即强制拉取'));
-        if (q.upstream_error) c3.appendChild(el('div', 'card-err', q.upstream_error));
-        grid.appendChild(c3);
-
-        // 4. Anti-abuse Limiter card (with Admin Reset Cooldown button)
-        const lim = data.limiter || {};
-        const c4 = el('article', 'card');
-        const c4Top = el('div');
-        const c4Head = el('div', 'card-head');
-        c4Head.appendChild(el('span', 'card-label', '防刷状态机'));
-        if (lim.locked || (lim.penalty_level || 0) > 0 || (lim.tokens ?? 2) < 2) {
-          const resetBtn = el('button', 'btn btn-icon');
-          resetBtn.type = 'button';
-          resetBtn.title = '解除冷却并重置令牌';
-          resetBtn.setAttribute('aria-label', '解除冷却并重置令牌');
-          setIconSlot(resetBtn, 'unlock');
-          resetBtn.addEventListener('click', async () => {
-            resetBtn.disabled = true;
-            try {
-              const resp = await adminFetch('/api/admin/limiter/reset', { method: 'POST' });
-              if (resp.ok) await loadStatus();
-            } finally {
-              resetBtn.disabled = false;
-            }
-          });
-          c4Head.appendChild(resetBtn);
-        }
-        c4Top.appendChild(c4Head);
-
-        const v4 = el('div', 'card-val tabular');
-        v4.appendChild(el('span', 'dot ' + (lim.locked ? 'dot-warn' : 'dot-ok')));
-        v4.appendChild(el('span', '', lim.locked ? `冷却中 (${lim.retry_after_sec}s)` : `剩余 ${lim.tokens ?? 2} 令牌`));
-        c4Top.appendChild(v4);
-        c4.appendChild(c4Top);
-        c4.appendChild(el('div', 'card-sub tabular', `惩罚等级 L${lim.penalty_level || 0} · 丢弃日志 ${data.dropped_logs || 0}`));
-        if (lim.last_error) c4.appendChild(el('div', 'card-err', lim.last_error));
-        grid.appendChild(c4);
-
-        grid.classList.remove('hidden');
-
-        // Model catalog card
-        const cat = data.catalog || {};
-        const pills = $('catalogPills');
-        pills.textContent = '';
-        const srcLabel = cat.source === 'official' ? '官方主源' : (cat.source === 'fallback' ? '直通兜底' : '空');
-        $('catalogMeta').textContent = `当前对外模型列表（${(cat.models || []).length}） · 来源：${srcLabel} · 上次刷新：${formatTime(cat.last_synced)}`;
-        if (cat.last_error) {
-          $('catalogErr').textContent = `最近同步告警：${cat.last_error}`;
-          $('catalogErr').classList.remove('hidden');
-        } else {
-          $('catalogErr').classList.add('hidden');
-        }
-
-        (cat.models || []).forEach((m) => {
-          const pill = el('button', 'pill');
-          pill.type = 'button';
-          pill.title = `复制模型 ID：${m.id}`;
-          pill.appendChild(el('span', '', m.id));
-          if (m.description) {
-            const isFast = /2x|fast/i.test(m.description);
-            pill.appendChild(el('span', isFast ? 'pill-suffix fast' : 'pill-suffix', m.description));
-          }
-          const iconSlot = el('span', 'pill-icon');
-          setIconSlot(iconSlot, 'copy');
-          pill.appendChild(iconSlot);
-          pill.addEventListener('click', () => copyWithIconFeedback(iconSlot, m.id, pill));
-          pills.appendChild(pill);
-        });
-        if (!cat.models || cat.models.length === 0) {
-          pills.appendChild(el('span', 'text-muted', '暂无模型，请点击右上角「刷新模型列表」。'));
-        }
-        $('catalogCard').classList.remove('hidden');
-      }
-
-      function renderAnalytics(payload) {
-        const card = $('analyticsCard');
-        const body = $('analyticsBody');
-        body.textContent = '';
-        card.classList.remove('hidden');
-
-        const ana = payload.analytics || {};
-        const sum = ana.summary || {};
-
-        const summaryGrid = el('div', 'analytics-summary');
-        const kpis = [
-          ['总请求数', String(sum.requests || 0), ''],
-          ['总 Tokens', formatTokens(sum.total_tokens), ''],
-          ['缓存命中率', formatPercent(sum.cache_hit_rate), ''],
-          ['平均耗时', formatLatency(ana.avg_latency_ms), ''],
-          ['异常请求', String(ana.error_requests || 0), (ana.error_requests || 0) > 0 ? 'err' : ''],
-        ];
-        kpis.forEach(([lbl, val, cls]) => {
-          const box = el('div');
-          box.appendChild(el('div', 'kpi-label', lbl));
-          box.appendChild(el('div', cls ? `kpi-val tabular ${cls}` : 'kpi-val tabular', val));
-          summaryGrid.appendChild(box);
-        });
-        body.appendChild(summaryGrid);
-
-        const models = ana.models || [];
-        if (models.length === 0) {
-          const empty = el('div', 'card-sub', '该时间窗口内暂无请求记录。');
-          empty.style.marginTop = '20px';
-          body.appendChild(empty);
-          return;
-        }
-
-        const bars = el('div', 'model-bars');
-        const useTokenShare = (sum.total_tokens || 0) > 0;
-        models.forEach((m) => {
-          const row = el('div');
-          const top = el('div', 'model-bar-top');
-          top.appendChild(el('span', 'model-bar-name', m.model));
-
-          const stats = el('div', 'model-bar-stats tabular');
-          const s1 = el('span');
-          s1.appendChild(el('strong', '', `${m.requests} 次`));
-          s1.appendChild(document.createTextNode(` (${formatPercent(m.request_share)})`));
-          stats.appendChild(s1);
-
-          if ((m.total_tokens || 0) > 0) {
-            const s2 = el('span');
-            s2.appendChild(el('strong', '', formatTokens(m.total_tokens)));
-            s2.appendChild(document.createTextNode(` Tokens (${formatPercent(m.token_share)})`));
-            stats.appendChild(s2);
-          }
-
-          stats.appendChild(el('span', '', `均耗 ${formatLatency(m.avg_latency_ms)}`));
-          if ((m.error_requests || 0) > 0) {
-            const errSpan = el('span', 'status-err', `${m.error_requests} 异常`);
-            stats.appendChild(errSpan);
-          }
-          top.appendChild(stats);
-          row.appendChild(top);
-
-          const ratio = useTokenShare && (m.total_tokens || 0) > 0 ? (m.token_share || 0) : (m.request_share || 0);
-          const pct = Math.max(2, Math.min(100, ratio * 100));
-          const track = el('div', 'progress-track');
-          const fill = el('div', 'progress-fill');
-          fill.style.width = `${pct.toFixed(1)}%`;
-          track.appendChild(fill);
-          row.appendChild(track);
-
-          bars.appendChild(row);
-        });
-        body.appendChild(bars);
-
-        const traffic = ana.traffic_types || [];
-        if (traffic.length > 0) {
-          const chips = el('div', 'traffic-chips');
-          const laneNames = { inference: '文本推理', media: '语音/多媒体', websocket: 'WebSocket' };
-          traffic.forEach((t) => {
-            const name = laneNames[t.traffic_type] || t.traffic_type;
-            chips.appendChild(el('span', 'chip-static tabular', `${name} ${t.requests} 次 (${formatPercent(t.share)})`));
-          });
-          body.appendChild(chips);
-        }
-      }
-
-      function syncKeyFilterOptions(keys) {
-        const sel = $('logKeyFilter');
-        const prev = sel.value;
-        sel.textContent = '';
-        const allOpt = el('option', '', '全部 Key');
-        allOpt.value = '';
-        sel.appendChild(allOpt);
-        keys.forEach((k) => {
-          const opt = el('option', '', `${k.name} (${k.key_prefix})`);
-          opt.value = String(k.id);
-          sel.appendChild(opt);
-        });
-        sel.value = prev;
-      }
-
       function formatFullDateTime(unixSec) {
         if (!unixSec) return '永不过期';
         const d = new Date(unixSec * 1000);
@@ -1425,11 +1057,8 @@
           unit = preset.slice(-1);
           amount = parseInt(preset.slice(0, -1), 10) || 1;
         }
-        if (unit === 'm') {
-          d.setMonth(d.getMonth() + amount);
-        } else {
-          d.setDate(d.getDate() + amount);
-        }
+        if (unit === 'm') d.setMonth(d.getMonth() + amount);
+        else d.setDate(d.getDate() + amount);
         return Math.floor(d.getTime() / 1000);
       }
 
@@ -1493,8 +1122,309 @@
         return { text: `${formatTime(expiresAt)} (剩 ${remDays} 天)`, cls };
       }
 
+      async function adminFetch(path, opts = {}) {
+        const headers = Object.assign({}, opts.headers || {}, {
+          'Authorization': `Bearer ${adminToken}`,
+        });
+        const resp = await fetch(path, Object.assign({}, opts, { headers }));
+        if (resp.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          adminToken = '';
+          showLogin('管理员密码错误或会话已失效');
+          throw new Error('unauthorized');
+        }
+        if (resp.status === 429) {
+          const data = await resp.json().catch(() => ({}));
+          showLogin(`错误次数过多，请 ${data.retry_after_sec || 900} 秒后重试`);
+          throw new Error('rate_limited');
+        }
+        return resp;
+      }
+
+      function showLogin(msg) {
+        $('loginError').textContent = msg || '';
+        $('loginPassword').value = '';
+        $('loginBackdrop').classList.add('open');
+        setTimeout(() => $('loginPassword').focus(), 60);
+      }
+
+      function hideLogin() {
+        $('loginBackdrop').classList.remove('open');
+      }
+
+      function renderStatus(data) {
+        const grid = $('statusGrid');
+        grid.textContent = '';
+
+        const up = data.upstream || {};
+
+        // 1. Upstream CLIProxyAPI card
+        const c1 = el('article', 'card');
+        const c1Top = el('div');
+        const c1Head = el('div', 'card-head');
+        c1Head.appendChild(el('span', 'card-label', '上游 CLIProxyAPI'));
+        c1Top.appendChild(c1Head);
+        const v1 = el('div', 'card-val tabular');
+        v1.appendChild(el('span', 'dot ' + (up.cliproxy_reachable ? 'dot-ok' : 'dot-err')));
+        v1.appendChild(el('span', '', up.cliproxy_reachable ? `在线 (${up.probe_latency_ms || 0}ms)` : '不可达'));
+        c1Top.appendChild(v1);
+        if (up.cliproxy_base_url) c1Top.appendChild(el('div', 'card-detail mono', up.cliproxy_base_url));
+        c1.appendChild(c1Top);
+        const modeBits = [
+          up.mgmt_configured ? 'Management' : '降级模式',
+          up.api_key_configured ? '内部 Key 已配' : '无内部 Key',
+        ];
+        c1.appendChild(el('div', 'card-sub', modeBits.join(' · ')));
+        if (up.error) c1.appendChild(el('div', 'card-err', up.error));
+        grid.appendChild(c1);
+
+        // 2. xAI OAuth account card
+        const c2 = el('article', 'card');
+        const c2Top = el('div');
+        const c2Head = el('div', 'card-head');
+        c2Head.appendChild(el('span', 'card-label', 'xAI OAuth 绑定账号'));
+        c2Top.appendChild(c2Head);
+        const v2 = el('div', 'card-val');
+        const authOk = up.xai_auth_found && up.xai_auth_status === 'active';
+        v2.appendChild(el('span', 'dot ' + (authOk ? 'dot-ok' : (up.mgmt_configured ? 'dot-err' : 'dot-warn'))));
+        v2.appendChild(el('span', '', up.xai_auth_found ? (up.xai_auth_status || 'active') : (up.mgmt_configured ? '未找到凭证' : '未启用 Management')));
+        c2Top.appendChild(v2);
+        if (up.xai_auth_email) c2Top.appendChild(el('div', 'card-detail', up.xai_auth_email));
+        c2.appendChild(c2Top);
+        const authSub = el('div', 'card-sub tabular');
+        if (up.xai_auth_index || up.xai_auth_expires_at) {
+          if (up.xai_auth_index) authSub.appendChild(el('div', 'mono', `index: ${up.xai_auth_index}`));
+          if (up.xai_auth_expires_at) authSub.appendChild(el('div', '', `过期：${formatTime(up.xai_auth_expires_at)}`));
+        } else {
+          authSub.textContent = '配置 CLIPROXY_MGMT_SECRET 后自动识别';
+        }
+        c2.appendChild(authSub);
+        grid.appendChild(c2);
+
+        // 3. Upstream Quota Windows card
+        const q = data.quota || {};
+        const c3 = el('article', 'card');
+        const c3Top = el('div');
+        const c3Head = el('div', 'card-head');
+        c3Head.appendChild(el('span', 'card-label', '账号池配额窗口'));
+        const forceQuotaBtn = el('button', 'btn btn-icon');
+        forceQuotaBtn.type = 'button';
+        forceQuotaBtn.title = '强制拉取最新配额（绕过防刷冷却）';
+        forceQuotaBtn.setAttribute('aria-label', '强制拉取最新配额');
+        const fqSwap = createSwapIcon('refresh-cw', 'check', { size: 14 });
+        forceQuotaBtn.appendChild(fqSwap);
+        forceQuotaBtn.addEventListener('click', async () => {
+          forceQuotaBtn.disabled = true;
+          try {
+            const resp = await adminFetch('/api/admin/quota/refresh', { method: 'POST' });
+            if (resp.ok) triggerSwap(fqSwap);
+            await loadStatus();
+          } finally {
+            forceQuotaBtn.disabled = false;
+          }
+        });
+        c3Head.appendChild(forceQuotaBtn);
+        c3Top.appendChild(c3Head);
+
+        const windows = q.windows || [];
+        if (windows.length > 0) {
+          const list = el('div', 'quota-mini-list');
+          windows.forEach((w) => {
+            const item = el('div');
+            const pct = Math.max(0, Math.min(100, Number(w.used_percent) || 0));
+            const row = el('div', 'quota-mini-row');
+            row.appendChild(el('span', 'quota-mini-pct tabular', pct.toFixed(1) + '%'));
+            row.appendChild(el('span', 'text-muted tabular', `${formatTime(w.resets_at)} 重置`));
+            item.appendChild(row);
+            const track = el('div', 'progress-track');
+            const fill = el('div', 'progress-fill');
+            if (pct >= 95) fill.classList.add('err');
+            else if (pct >= 80) fill.classList.add('warn');
+            fill.style.width = `${pct}%`;
+            track.appendChild(fill);
+            item.appendChild(track);
+            list.appendChild(item);
+          });
+          c3Top.appendChild(list);
+        } else {
+          const emptyVal = el('div', 'card-val');
+          emptyVal.appendChild(el('span', 'dot dot-warn'));
+          emptyVal.appendChild(el('span', '', '暂无配额数据'));
+          c3Top.appendChild(emptyVal);
+        }
+        c3.appendChild(c3Top);
+        c3.appendChild(el('div', 'card-sub tabular', q.fetched_at ? `上次拉取：${formatTime(q.fetched_at)}` : '点击右上角图标可立即强制拉取'));
+        if (q.upstream_error) c3.appendChild(el('div', 'card-err', q.upstream_error));
+        grid.appendChild(c3);
+
+        // 4. Anti-abuse Limiter card
+        const lim = data.limiter || {};
+        const c4 = el('article', 'card');
+        const c4Top = el('div');
+        const c4Head = el('div', 'card-head');
+        c4Head.appendChild(el('span', 'card-label', '防刷状态机'));
+        if (lim.locked || (lim.penalty_level || 0) > 0 || (lim.tokens ?? 2) < 2) {
+          const resetBtn = el('button', 'btn btn-icon');
+          resetBtn.type = 'button';
+          resetBtn.title = '解除冷却并重置令牌';
+          resetBtn.setAttribute('aria-label', '解除冷却并重置令牌');
+          resetBtn.appendChild(createIcon('lock-open', { size: 14 }));
+          resetBtn.addEventListener('click', async () => {
+            resetBtn.disabled = true;
+            try {
+              const resp = await adminFetch('/api/admin/limiter/reset', { method: 'POST' });
+              if (resp.ok) await loadStatus();
+            } finally {
+              resetBtn.disabled = false;
+            }
+          });
+          c4Head.appendChild(resetBtn);
+        }
+        c4Top.appendChild(c4Head);
+
+        const v4 = el('div', 'card-val tabular');
+        v4.appendChild(el('span', 'dot ' + (lim.locked ? 'dot-warn' : 'dot-ok')));
+        v4.appendChild(el('span', '', lim.locked ? `冷却中 (${lim.retry_after_sec}s)` : `剩余 ${lim.tokens ?? 2} 令牌`));
+        c4Top.appendChild(v4);
+        c4.appendChild(c4Top);
+        c4.appendChild(el('div', 'card-sub tabular', `惩罚等级 L${lim.penalty_level || 0} · 丢弃日志 ${data.dropped_logs || 0}`));
+        if (lim.last_error) c4.appendChild(el('div', 'card-err', lim.last_error));
+        grid.appendChild(c4);
+
+        grid.classList.remove('hidden');
+
+        // Model catalog card
+        const cat = data.catalog || {};
+        const pills = $('catalogPills');
+        pills.textContent = '';
+        const srcLabel = cat.source === 'official' ? '官方主源' : (cat.source === 'fallback' ? '直通兜底' : '空');
+        $('catalogMeta').textContent = `当前对外模型列表（${(cat.models || []).length}） · 来源：${srcLabel} · 上次刷新：${formatTime(cat.last_synced)}`;
+        if (cat.last_error) {
+          $('catalogErr').textContent = `最近同步告警：${cat.last_error}`;
+          $('catalogErr').classList.remove('hidden');
+        } else {
+          $('catalogErr').classList.add('hidden');
+        }
+
+        (cat.models || []).forEach((m) => {
+          const pill = el('button', 'pill');
+          pill.type = 'button';
+          pill.title = `复制模型 ID：${m.id}`;
+          pill.appendChild(el('span', '', m.id));
+          if (m.description) {
+            const isFast = /2x|fast/i.test(m.description);
+            pill.appendChild(el('span', isFast ? 'pill-suffix fast' : 'pill-suffix', m.description));
+          }
+          const swap = createSwapIcon('copy', 'check', { size: 13 });
+          const trailing = el('span', 'pill-trailing');
+          trailing.appendChild(swap);
+          pill.appendChild(trailing);
+          pill.addEventListener('click', async () => {
+            await writeClipboard(m.id);
+            triggerSwap(swap, pill);
+          });
+          pills.appendChild(pill);
+        });
+        if (!cat.models || cat.models.length === 0) {
+          pills.appendChild(el('span', 'text-muted', '暂无模型，请点击右上角「刷新模型列表」。'));
+        }
+        $('catalogCard').classList.remove('hidden');
+      }
+
+      function renderAnalytics(payload) {
+        const card = $('analyticsCard');
+        const body = $('analyticsBody');
+        body.textContent = '';
+        card.classList.remove('hidden');
+
+        const ana = payload.analytics || {};
+        const sum = ana.summary || {};
+
+        const summaryGrid = el('div', 'analytics-summary');
+        [
+          ['总请求数', String(sum.requests || 0), ''],
+          ['总 Tokens', formatTokens(sum.total_tokens), ''],
+          ['缓存命中率', formatPercent(sum.cache_hit_rate), ''],
+          ['平均耗时', formatLatency(ana.avg_latency_ms), ''],
+          ['异常请求', String(ana.error_requests || 0), (ana.error_requests || 0) > 0 ? 'err' : ''],
+        ].forEach(([lbl, val, cls]) => {
+          const box = el('div');
+          box.appendChild(el('div', 'kpi-label', lbl));
+          box.appendChild(el('div', cls ? `kpi-val tabular ${cls}` : 'kpi-val tabular', val));
+          summaryGrid.appendChild(box);
+        });
+        body.appendChild(summaryGrid);
+
+        const models = ana.models || [];
+        if (models.length === 0) {
+          const empty = el('div', 'card-sub', '该时间窗口内暂无请求记录。');
+          empty.style.marginTop = '20px';
+          body.appendChild(empty);
+          return;
+        }
+
+        const bars = el('div', 'model-bars');
+        const useTokenShare = (sum.total_tokens || 0) > 0;
+        models.forEach((m) => {
+          const row = el('div');
+          const top = el('div', 'model-bar-top');
+          top.appendChild(el('span', 'model-bar-name', m.model));
+
+          const stats = el('div', 'model-bar-stats tabular');
+          const s1 = el('span');
+          s1.appendChild(el('strong', '', `${m.requests} 次`));
+          s1.appendChild(document.createTextNode(` (${formatPercent(m.request_share)})`));
+          stats.appendChild(s1);
+
+          if ((m.total_tokens || 0) > 0) {
+            const s2 = el('span');
+            s2.appendChild(el('strong', '', formatTokens(m.total_tokens)));
+            s2.appendChild(document.createTextNode(` Tokens (${formatPercent(m.token_share)})`));
+            stats.appendChild(s2);
+          }
+
+          stats.appendChild(el('span', '', `均耗 ${formatLatency(m.avg_latency_ms)}`));
+          if ((m.error_requests || 0) > 0) {
+            stats.appendChild(el('span', 'status-err', `${m.error_requests} 异常`));
+          }
+          top.appendChild(stats);
+          row.appendChild(top);
+
+          const ratio = useTokenShare && (m.total_tokens || 0) > 0 ? (m.token_share || 0) : (m.request_share || 0);
+          const pct = Math.max(2, Math.min(100, ratio * 100));
+          const track = el('div', 'progress-track');
+          const fill = el('div', 'progress-fill');
+          fill.style.width = `${pct.toFixed(1)}%`;
+          track.appendChild(fill);
+          row.appendChild(track);
+          bars.appendChild(row);
+        });
+        body.appendChild(bars);
+
+        const traffic = ana.traffic_types || [];
+        if (traffic.length > 0) {
+          const laneNames = { inference: '文本推理', media: '语音/多媒体', websocket: 'WebSocket' };
+          const parts = traffic.map((t) => `${laneNames[t.traffic_type] || t.traffic_type} ${t.requests} 次 (${formatPercent(t.share)})`);
+          body.appendChild(el('div', 'traffic-summary tabular', `流量构成：${parts.join(' · ')}`));
+        }
+      }
+
+      function syncKeyFilterOptions(keys) {
+        const sel = $('logKeyFilter');
+        const prev = sel.value;
+        sel.textContent = '';
+        const allOpt = el('option', '', '全部 Key');
+        allOpt.value = '';
+        sel.appendChild(allOpt);
+        keys.forEach((k) => {
+          const opt = el('option', '', `${k.name} (${k.key_prefix})`);
+          opt.value = String(k.id);
+          sel.appendChild(opt);
+        });
+        sel.value = prev;
+      }
+
       function renderKeys(keys) {
-        cachedKeys = keys;
         syncKeyFilterOptions(keys);
 
         const section = $('keysSection');
@@ -1512,8 +1442,17 @@
         const table = el('table');
         const thead = el('thead');
         const htr = el('tr');
-        ['备注名', 'Key 前缀', '状态', '有效期', '累计请求', '累计 Tokens', '最后活跃', '操作'].forEach((h) => {
-          htr.appendChild(el('th', '', h));
+        [
+          ['备注名', ''],
+          ['Key 前缀', ''],
+          ['状态', ''],
+          ['有效期', ''],
+          ['累计请求', 'col-num'],
+          ['累计 Tokens', 'col-num'],
+          ['最后活跃', 'col-num'],
+          ['操作', 'col-num'],
+        ].forEach(([h, cls]) => {
+          htr.appendChild(el('th', cls, h));
         });
         thead.appendChild(htr);
         table.appendChild(thead);
@@ -1549,23 +1488,27 @@
           const expInfo = formatExpiryCell(k.expires_at);
           tr.appendChild(el('td', `${expInfo.cls} tabular`, expInfo.text));
 
-          tr.appendChild(el('td', 'tabular', String(k.total_requests || 0)));
-          tr.appendChild(el('td', 'tabular', formatTokens(k.total_tokens)));
-          tr.appendChild(el('td', 'text-muted tabular', formatTime(k.last_used_at)));
+          tr.appendChild(el('td', 'tabular col-num', String(k.total_requests || 0)));
+          tr.appendChild(el('td', 'tabular col-num', formatTokens(k.total_tokens)));
+          tr.appendChild(el('td', 'text-muted tabular col-num', formatTime(k.last_used_at)));
 
-          const opTd = el('td');
+          // Uniform 32x32 Lucide icon-only action group (clock · ban/rotate-ccw · trash)
+          const opTd = el('td', 'col-num');
           const opGroup = el('div', 'row-actions');
 
           const expiryBtn = el('button', 'btn btn-icon');
           expiryBtn.type = 'button';
           expiryBtn.title = '调整有效期';
           expiryBtn.setAttribute('aria-label', '调整有效期');
-          setIconSlot(expiryBtn, 'clock');
+          expiryBtn.appendChild(createIcon('clock', { size: 15 }));
           expiryBtn.addEventListener('click', () => openExpiryModal(k));
           opGroup.appendChild(expiryBtn);
 
-          const toggleBtn = el('button', 'btn btn-secondary btn-sm', active ? '吊销' : '恢复');
+          const toggleBtn = el('button', active ? 'btn btn-icon btn-icon-warn' : 'btn btn-icon btn-icon-ok');
           toggleBtn.type = 'button';
+          toggleBtn.title = active ? '吊销 Key' : '恢复 Key';
+          toggleBtn.setAttribute('aria-label', active ? '吊销 Key' : '恢复 Key');
+          toggleBtn.appendChild(createIcon(active ? 'ban' : 'rotate-ccw', { size: 15 }));
           toggleBtn.addEventListener('click', async () => {
             toggleBtn.disabled = true;
             const nextStatus = active ? 'revoked' : 'active';
@@ -1586,7 +1529,7 @@
           delBtn.type = 'button';
           delBtn.title = '永久删除';
           delBtn.setAttribute('aria-label', '永久删除');
-          setIconSlot(delBtn, 'trash');
+          delBtn.appendChild(createIcon('trash', { size: 15 }));
           delBtn.addEventListener('click', () => openDeleteModal(k));
           opGroup.appendChild(delBtn);
 
@@ -1607,8 +1550,7 @@
         section.classList.remove('hidden');
 
         if (!logs || logs.length === 0) {
-          const msg = logErrorsOnly ? '当前筛选下没有异常调用记录。' : '暂无全池调用记录。';
-          container.appendChild(el('div', 'empty-block', msg));
+          container.appendChild(el('div', 'empty-block', logErrorsOnly ? '当前筛选下没有异常调用记录。' : '暂无全池调用记录。'));
           return;
         }
 
@@ -1616,8 +1558,16 @@
         const table = el('table');
         const thead = el('thead');
         const htr = el('tr');
-        ['时间', 'Key 备注', '模型 / 端点', '输入 (缓存)', '输出 (推理)', '耗时', '状态码'].forEach((h) => {
-          htr.appendChild(el('th', '', h));
+        [
+          ['时间', ''],
+          ['Key 备注', ''],
+          ['模型 / 端点', ''],
+          ['输入 (缓存)', 'col-num'],
+          ['输出 (推理)', 'col-num'],
+          ['耗时', 'col-num'],
+          ['状态码', 'col-num'],
+        ].forEach(([h, cls]) => {
+          htr.appendChild(el('th', cls, h));
         });
         thead.appendChild(htr);
         table.appendChild(thead);
@@ -1635,42 +1585,33 @@
           const modelTd = el('td');
           const primaryLine = el('div');
           primaryLine.appendChild(el('span', 'mono', lg.model || lg.endpoint));
-          if (lg.traffic_type === 'media') {
-            primaryLine.appendChild(el('span', 'text-muted', ' · 语音/多媒体'));
-          } else if (lg.traffic_type === 'websocket') {
-            primaryLine.appendChild(el('span', 'text-muted', ' · WebSocket'));
-          }
+          if (lg.traffic_type === 'media') primaryLine.appendChild(el('span', 'text-muted', ' · 语音/多媒体'));
+          else if (lg.traffic_type === 'websocket') primaryLine.appendChild(el('span', 'text-muted', ' · WebSocket'));
           modelTd.appendChild(primaryLine);
-          if (lg.model) {
-            modelTd.appendChild(el('div', 'text-muted mono', lg.endpoint));
-          }
+          if (lg.model) modelTd.appendChild(el('div', 'text-muted mono', lg.endpoint));
           tr.appendChild(modelTd);
 
           const totalTok = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0) + (lg.output_tokens || 0);
           const isCompanion = lg.traffic_type === 'media' || lg.traffic_type === 'websocket' || totalTok === 0;
           if (isCompanion) {
-            tr.appendChild(el('td', 'text-muted tabular', '—'));
-            tr.appendChild(el('td', 'text-muted tabular', '—'));
+            tr.appendChild(el('td', 'text-muted tabular col-num', '—'));
+            tr.appendChild(el('td', 'text-muted tabular col-num', '—'));
           } else {
             const totalIn = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0);
-            const inTd = el('td', 'tabular');
+            const inTd = el('td', 'tabular col-num');
             inTd.appendChild(el('span', '', formatTokens(totalIn)));
-            if ((lg.cached_input_tokens || 0) > 0) {
-              inTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.cached_input_tokens)})`));
-            }
+            if ((lg.cached_input_tokens || 0) > 0) inTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.cached_input_tokens)})`));
             tr.appendChild(inTd);
 
-            const outTd = el('td', 'tabular');
+            const outTd = el('td', 'tabular col-num');
             outTd.appendChild(el('span', '', formatTokens(lg.output_tokens)));
-            if ((lg.reasoning_tokens || 0) > 0) {
-              outTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.reasoning_tokens)})`));
-            }
+            if ((lg.reasoning_tokens || 0) > 0) outTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.reasoning_tokens)})`));
             tr.appendChild(outTd);
           }
 
-          tr.appendChild(el('td', 'text-sec tabular', formatLatency(lg.latency_ms)));
+          tr.appendChild(el('td', 'text-sec tabular col-num', formatLatency(lg.latency_ms)));
 
-          const stTd = el('td');
+          const stTd = el('td', 'col-num');
           const code = Number(lg.status_code) || 0;
           const chip = el('span', 'status-chip tabular');
           let dotCls = 'dot-ok';
@@ -1737,16 +1678,23 @@
         }
       }
 
-      // Mount static inline SVG icons
-      setIconSlot($('syncBtnIcon'), 'refresh');
-      setIconSlot($('newKeyBtnIcon'), 'plus');
-      setIconSlot($('logoutBtn'), 'logout');
-      setIconSlot($('refreshLogsBtn'), 'refresh');
-      setIconSlot($('createCloseBtn'), 'close');
-      setIconSlot($('copyRawKeyBtn'), 'copy');
-      setIconSlot($('copyShareUrlBtn'), 'copy');
-      setIconSlot($('expiryCloseBtn'), 'close');
-      setIconSlot($('deleteCloseBtn'), 'close');
+      // Mount authentic Lucide icons
+      const syncSwap = createSwapIcon('refresh-cw', 'check', { size: 14 });
+      $('syncBtnSwap').appendChild(syncSwap);
+      $('newKeyBtnIcon').appendChild(createIcon('plus', { size: 15 }));
+      $('logoutBtnIcon').appendChild(createIcon('log-out', { size: 14 }));
+
+      const logsRefreshSwap = createSwapIcon('refresh-cw', 'check', { size: 14 });
+      $('refreshLogsBtn').appendChild(logsRefreshSwap);
+
+      $('createCloseBtn').appendChild(createIcon('x', { size: 15 }));
+      $('expiryCloseBtn').appendChild(createIcon('x', { size: 15 }));
+      $('deleteCloseBtn').appendChild(createIcon('x', { size: 15 }));
+
+      const rawKeySwap = createSwapIcon('copy', 'check', { size: 14 });
+      $('copyRawKeyBtn').appendChild(rawKeySwap);
+      const shareUrlSwap = createSwapIcon('copy', 'check', { size: 14 });
+      $('copyShareUrlBtn').appendChild(shareUrlSwap);
 
       const createPicker = createExpiryPicker('createExpiryPresets', 'createCustomRow', 'createCustomNum', 'createCustomUnit', 'createExpiryPreview');
       const editPicker = createExpiryPicker('editExpiryPresets', 'editCustomRow', 'editCustomNum', 'editCustomUnit', 'editExpiryPreview');
@@ -1773,7 +1721,7 @@
         btn.disabled = true;
         try {
           const resp = await adminFetch('/api/admin/sync', { method: 'POST' });
-          if (resp.ok) flashIcon($('syncBtnIcon'), 'refresh', 'check');
+          if (resp.ok) triggerSwap(syncSwap);
           await loadStatus();
         } finally {
           btn.disabled = false;
@@ -1808,7 +1756,7 @@
         btn.disabled = true;
         try {
           await Promise.all([loadLogs(), loadAnalytics()]);
-          flashIcon(btn, 'refresh', 'check');
+          triggerSwap(logsRefreshSwap);
         } finally {
           btn.disabled = false;
         }
@@ -1820,15 +1768,13 @@
         createPicker.reset();
         $('createForm').classList.remove('hidden');
         $('createdResult').classList.add('hidden');
-        setIconSlot($('copyRawKeyBtn'), 'copy');
-        setIconSlot($('copyShareUrlBtn'), 'copy');
+        rawKeySwap.classList.remove('is-done');
+        shareUrlSwap.classList.remove('is-done');
         $('createBackdrop').classList.add('open');
         setTimeout(() => $('createNameInput').focus(), 60);
       }
 
-      function closeCreateModal() {
-        $('createBackdrop').classList.remove('open');
-      }
+      function closeCreateModal() { $('createBackdrop').classList.remove('open'); }
 
       function openExpiryModal(key) {
         editingKey = key;
@@ -1858,21 +1804,15 @@
       $('newKeyBtn').addEventListener('click', openCreateModal);
       $('createCloseBtn').addEventListener('click', closeCreateModal);
       $('createDoneBtn').addEventListener('click', closeCreateModal);
-      $('createBackdrop').addEventListener('click', (e) => {
-        if (e.target === $('createBackdrop')) closeCreateModal();
-      });
+      $('createBackdrop').addEventListener('click', (e) => { if (e.target === $('createBackdrop')) closeCreateModal(); });
 
       $('expiryCloseBtn').addEventListener('click', closeExpiryModal);
       $('expiryCancelBtn').addEventListener('click', closeExpiryModal);
-      $('expiryBackdrop').addEventListener('click', (e) => {
-        if (e.target === $('expiryBackdrop')) closeExpiryModal();
-      });
+      $('expiryBackdrop').addEventListener('click', (e) => { if (e.target === $('expiryBackdrop')) closeExpiryModal(); });
 
       $('deleteCloseBtn').addEventListener('click', closeDeleteModal);
       $('deleteCancelBtn').addEventListener('click', closeDeleteModal);
-      $('deleteBackdrop').addEventListener('click', (e) => {
-        if (e.target === $('deleteBackdrop')) closeDeleteModal();
-      });
+      $('deleteBackdrop').addEventListener('click', (e) => { if (e.target === $('deleteBackdrop')) closeDeleteModal(); });
 
       $('createForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1944,11 +1884,13 @@
         }
       });
 
-      $('copyRawKeyBtn').addEventListener('click', () => {
-        copyWithIconFeedback($('copyRawKeyBtn'), $('createdRawKey').textContent);
+      $('copyRawKeyBtn').addEventListener('click', async () => {
+        await writeClipboard($('createdRawKey').textContent);
+        triggerSwap(rawKeySwap);
       });
-      $('copyShareUrlBtn').addEventListener('click', () => {
-        copyWithIconFeedback($('copyShareUrlBtn'), $('createdShareUrl').textContent);
+      $('copyShareUrlBtn').addEventListener('click', async () => {
+        await writeClipboard($('createdShareUrl').textContent);
+        triggerSwap(shareUrlSwap);
       });
 
       document.addEventListener('keydown', (e) => {

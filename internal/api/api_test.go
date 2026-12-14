@@ -185,7 +185,16 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 		t.Fatalf("/healthz status = %d, want 200", respHealth.StatusCode)
 	}
 
-	// 2. Embedded HTML pages load with zero external CDN dependencies.
+	// 2. Embedded HTML pages & locally bundled Lucide icons load with zero external CDN dependencies.
+	respIcons, err := http.Get(ts.server.URL + "/assets/lucide-icons.js")
+	if err != nil {
+		t.Fatalf("GET /assets/lucide-icons.js: %v", err)
+	}
+	iconJS, _ := io.ReadAll(respIcons.Body)
+	_ = respIcons.Body.Close()
+	if respIcons.StatusCode != http.StatusOK || !strings.Contains(string(iconJS), "non-scaling-stroke") {
+		t.Fatalf("GET /assets/lucide-icons.js status=%d len=%d", respIcons.StatusCode, len(iconJS))
+	}
 	for _, p := range []string{"/", "/admin"} {
 		resp, err := http.Get(ts.server.URL + p)
 		if err != nil {

@@ -86,9 +86,10 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
-	mux.HandleFunc("GET /{$}", s.serveEmbeddedHTML("index.html"))
-	mux.HandleFunc("GET /admin", s.serveEmbeddedHTML("admin.html"))
-	mux.HandleFunc("GET /admin/{$}", s.serveEmbeddedHTML("admin.html"))
+	mux.HandleFunc("GET /{$}", s.serveEmbeddedFile("index.html", "text/html; charset=utf-8", "no-cache"))
+	mux.HandleFunc("GET /admin", s.serveEmbeddedFile("admin.html", "text/html; charset=utf-8", "no-cache"))
+	mux.HandleFunc("GET /admin/{$}", s.serveEmbeddedFile("admin.html", "text/html; charset=utf-8", "no-cache"))
+	mux.HandleFunc("GET /assets/lucide-icons.js", s.serveEmbeddedFile("lucide-icons.js", "application/javascript; charset=utf-8", "public, max-age=3600"))
 
 	mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
 
@@ -124,16 +125,16 @@ func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (s *Server) serveEmbeddedHTML(filename string) http.HandlerFunc {
+func (s *Server) serveEmbeddedFile(filename, contentType, cacheControl string) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		data, err := fs.ReadFile(s.webFS, filename)
 		if err != nil {
 			s.logger.Error("missing embedded asset", "file", filename, "err", err)
-			http.Error(w, "page not found", http.StatusNotFound)
+			http.Error(w, "asset not found", http.StatusNotFound)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Content-Type", contentType)
+		w.Header().Set("Cache-Control", cacheControl)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(data)
 	}

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Grok Gateway · 配额与接入面板</title>
+  <script src="/assets/lucide-icons.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -50,6 +51,51 @@
 
     .stack-lg > * + * { margin-top: 32px; }
 
+    /* Lucide Icons & Blur/Scale Crossfade (Zero Layout Shift) */
+    .icon {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .icon-swap {
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-swap > .icon-layer {
+      grid-area: 1 / 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 220ms var(--ease-micro), filter 220ms var(--ease-micro), transform 220ms var(--ease-micro);
+    }
+
+    .icon-swap > .icon-a {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
+
+    .icon-swap > .icon-b {
+      opacity: 0;
+      transform: scale(0.25);
+      filter: blur(4px);
+      color: var(--status-ok);
+    }
+
+    .icon-swap.is-done > .icon-a {
+      opacity: 0;
+      transform: scale(0.25);
+      filter: blur(4px);
+    }
+
+    .icon-swap.is-done > .icon-b {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+    }
+
     /* Header */
     .topbar {
       display: flex;
@@ -78,10 +124,12 @@
       appearance: none;
       border: none;
       box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      height: 32px;
+      padding: 0 12px;
       border-radius: 9999px;
       background: var(--bg-l1);
       font-family: inherit;
@@ -93,7 +141,6 @@
       transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
     }
 
-    .key-badge:hover { background: var(--bg-l2); }
     .key-badge:active { transform: scale(0.98); }
 
     .key-badge .prefix {
@@ -107,51 +154,39 @@
       font-size: 12px;
     }
 
-    .key-badge:hover .pill-icon { color: var(--text-primary); }
-    .key-badge.copied .pill-icon { color: var(--status-ok); }
-
     .actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
     }
 
     .updated-label {
       font-size: 12px;
       font-weight: 500;
       color: var(--text-muted);
-      margin-right: 4px;
+      margin-inline-end: 2px;
     }
 
-    /* Inline SVG Icons */
-    .icon {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      display: inline-block;
-      vertical-align: middle;
-    }
-
-    .icon-ok { color: var(--status-ok); }
-
-    /* Buttons & Pills (Zero borders, zero box-shadows, never wrap) */
+    /* Uniform Buttons — optical padding (-2px on leading icon side), identical height per group */
     .btn {
       appearance: none;
       border: none;
       box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
       border-radius: 9999px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      line-height: 1.2;
+      line-height: 1;
+      height: 36px;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro), opacity 140ms var(--ease-micro);
     }
 
@@ -166,20 +201,30 @@
     .btn-primary {
       background: var(--text-primary);
       color: #FFFFFF;
-      padding: 9px 16px;
+      padding: 0 16px;
     }
 
-    .btn-primary:hover { background: #27272A; }
+    .btn-primary.has-icon { padding: 0 16px 0 14px; }
 
     .btn-secondary {
       background: var(--bg-l2);
       color: var(--text-primary);
-      padding: 9px 14px;
+      padding: 0 15px;
     }
 
-    .btn-secondary:hover { background: var(--bg-l3); }
+    .btn-secondary.has-icon { padding: 0 15px 0 13px; }
+
+    .btn:focus-visible,
+    .pill:focus-visible,
+    .key-badge:focus-visible,
+    .seg-tab:focus-visible,
+    .breakdown-trigger:focus-visible {
+      outline: 2px solid rgba(24, 24, 27, 0.35);
+      outline-offset: 2px;
+    }
 
     .btn-icon {
+      position: relative;
       width: 32px;
       height: 32px;
       padding: 0;
@@ -187,12 +232,13 @@
       color: var(--text-secondary);
     }
 
-    .btn-icon:hover {
-      background: var(--bg-l3);
-      color: var(--text-primary);
+    .btn-icon::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
     }
 
-    /* Model Pills — stable width on copy (icon-only in-place morph) */
+    /* Model Pills — uniform anatomy, trailing copy icon with zero-shift crossfade */
     .models-section {
       display: flex;
       flex-wrap: wrap;
@@ -204,17 +250,19 @@
       font-size: 12px;
       font-weight: 500;
       color: var(--text-secondary);
-      margin-right: 4px;
+      margin-inline-end: 4px;
     }
 
     .pill {
       appearance: none;
       border: none;
       box-shadow: none;
+      -webkit-tap-highlight-color: transparent;
       border-radius: 9999px;
       background: var(--bg-l2);
       color: var(--text-primary);
-      padding: 6px 12px 6px 14px;
+      height: 32px;
+      padding: 0 12px 0 14px;
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 500;
@@ -226,7 +274,6 @@
       transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
     }
 
-    .pill:hover { background: var(--bg-l3); }
     .pill:active { transform: scale(0.98); }
 
     .pill-suffix {
@@ -238,20 +285,23 @@
 
     .pill-suffix.fast { color: var(--status-warn); }
 
-    .pill-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 14px;
-      height: 14px;
+    .pill-trailing {
       color: var(--text-muted);
       transition: color 140ms var(--ease-micro);
     }
 
-    .pill:hover .pill-icon { color: var(--text-primary); }
-    .pill.copied .pill-icon { color: var(--status-ok); }
+    @media (hover: hover) {
+      .key-badge:hover { background: var(--bg-l2); }
+      .key-badge:hover .pill-trailing { color: var(--text-primary); }
+      .btn-primary:hover { background: #27272A; }
+      .btn-secondary:hover { background: var(--bg-l3); }
+      .btn-icon:hover { background: var(--bg-l3); color: var(--text-primary); }
+      .pill:hover { background: var(--bg-l3); }
+      .pill:hover .pill-trailing { color: var(--text-primary); }
+      tbody tr:hover { background: var(--bg-l1); }
+    }
 
-    /* Notice Bar (L1 surface, zero borders) */
+    /* Notice Bar */
     .notice {
       background: var(--bg-l1);
       border-radius: 16px;
@@ -274,7 +324,6 @@
     .dot-ok { background: var(--status-ok); }
     .dot-warn { background: var(--status-warn); }
     .dot-err { background: var(--status-err); }
-    .dot-neutral { background: var(--text-primary); }
 
     /* Cards Grid */
     .cards-grid {
@@ -378,10 +427,8 @@
       color: var(--text-primary);
     }
 
-    /* Hover Token Breakdown Popover (Floating overlay exception) */
-    .breakdown-trigger {
-      position: relative;
-    }
+    /* Hover Token Breakdown Popover */
+    .breakdown-trigger { position: relative; }
 
     .popover {
       position: absolute;
@@ -453,61 +500,48 @@
       color: var(--text-muted);
     }
 
-    /* Frameless Data Table */
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
+    /* Frameless Data Table — text start-aligned, numbers end-aligned */
+    .table-wrap { width: 100%; overflow-x: auto; }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      text-align: left;
+      text-align: start;
     }
 
     thead th {
       font-size: 12px;
       font-weight: 500;
       color: var(--text-secondary);
-      padding: 0 10px 10px;
+      text-align: start;
+      padding: 0 12px 10px;
       white-space: nowrap;
     }
 
-    thead th:first-child { padding-left: 4px; }
-    thead th:last-child { padding-right: 4px; text-align: right; }
+    thead th:first-child { padding-inline-start: 4px; }
+    thead th:last-child { padding-inline-end: 4px; }
 
     tbody tr {
       border-top: 1px solid var(--row-divider);
       transition: background-color 100ms ease;
     }
 
-    tbody tr:hover { background: var(--bg-l1); }
-
     tbody td {
-      padding: 11px 10px;
+      padding: 11px 12px;
       font-size: 13px;
       color: var(--text-primary);
       vertical-align: middle;
       white-space: nowrap;
     }
 
-    tbody td:first-child { padding-left: 4px; }
-    tbody td:last-child { padding-right: 4px; text-align: right; }
+    tbody td:first-child { padding-inline-start: 4px; }
+    tbody td:last-child { padding-inline-end: 4px; }
+
+    thead th.col-num,
+    tbody td.col-num { text-align: end; }
 
     .cell-muted { color: var(--text-secondary); font-size: 12px; }
     .cell-faint { color: var(--text-muted); font-size: 12px; }
-
-    .media-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      background: var(--bg-l2);
-      color: var(--text-primary);
-      font-size: 12px;
-      font-weight: 500;
-    }
 
     .status-chip {
       display: inline-flex;
@@ -531,7 +565,6 @@
       font-size: 13px;
     }
 
-    /* Skeleton blocks */
     .skeleton-grid {
       display: grid;
       gap: 16px;
@@ -544,7 +577,7 @@
       height: 172px;
     }
 
-    /* Modals & Overlays */
+    /* Modals */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -560,14 +593,14 @@
       transition: opacity 150ms ease, visibility 150ms ease;
     }
 
-    .backdrop.open {
-      opacity: 1;
-      visibility: visible;
-    }
+    .backdrop.open { opacity: 1; visibility: visible; }
 
     .modal {
       width: 100%;
       max-width: 560px;
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--bg-l0);
       border-radius: 24px;
       padding: 28px;
@@ -595,12 +628,14 @@
       font-size: 18px;
       font-weight: 600;
       letter-spacing: -0.015em;
+      text-wrap: balance;
     }
 
     .modal-desc {
       margin: 8px 0 0;
       font-size: 13px;
       color: var(--text-secondary);
+      text-wrap: pretty;
     }
 
     .input {
@@ -694,7 +729,7 @@
       margin-top: 20px;
       display: flex;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 12px;
     }
 
     .hidden { display: none !important; }
@@ -703,6 +738,10 @@
       *, *::before, *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+      }
+      .icon-swap > .icon-layer {
+        transform: scale(1) !important;
+        filter: blur(0px) !important;
       }
     }
   </style>
@@ -716,20 +755,23 @@
           <span class="dot dot-ok"></span>
           <span id="keyPrefix" class="prefix"></span>
           <span id="keyExpiry" class="expiry tabular hidden"></span>
-          <span id="keyCopyIcon" class="pill-icon"></span>
+          <span id="keyCopySlot" class="pill-trailing"></span>
         </button>
       </div>
       <div class="actions">
         <span id="updatedAt" class="updated-label tabular"></span>
-        <button id="refreshBtn" class="btn btn-secondary tabular" type="button" title="刷新配额">
-          <span id="refreshBtnIcon" class="icon"></span>
+        <button id="refreshBtn" class="btn btn-secondary has-icon tabular" type="button">
+          <span id="refreshBtnIcon"></span>
           <span id="refreshBtnLabel">刷新配额</span>
         </button>
-        <button id="configBtn" class="btn btn-primary" type="button">
-          <span id="configBtnIcon" class="icon"></span>
+        <button id="configBtn" class="btn btn-primary has-icon" type="button">
+          <span id="configBtnIcon"></span>
           <span>接入配置</span>
         </button>
-        <button id="switchKeyBtn" class="btn btn-icon" type="button" title="切换 API Key" aria-label="切换 API Key"></button>
+        <button id="switchKeyBtn" class="btn btn-secondary has-icon" type="button">
+          <span id="switchKeyIcon"></span>
+          <span>切换 Key</span>
+        </button>
       </div>
     </header>
 
@@ -793,9 +835,9 @@
         <button id="copyConfigIconBtn" class="btn btn-icon code-copy-btn" type="button" title="复制配置" aria-label="复制配置"></button>
       </div>
       <div class="modal-footer">
-        <button id="copyConfigBtn" class="btn btn-primary" type="button" style="min-width: 112px;">
-          <span id="copyConfigBtnIcon" class="icon"></span>
-          <span id="copyConfigBtnLabel">复制配置</span>
+        <button id="copyConfigBtn" class="btn btn-primary has-icon" type="button" style="min-width: 112px;">
+          <span id="copyConfigBtnSwap"></span>
+          <span>复制配置</span>
         </button>
       </div>
     </div>
@@ -804,7 +846,7 @@
   <script>
     (() => {
       const STORAGE_KEY = 'grok_gateway_key';
-      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const { createIcon, createSwapIcon, triggerSwap, writeClipboard } = window.LucideUI;
       let currentKey = '';
       let lastData = null;
       let activeTab = 'grok';
@@ -818,88 +860,6 @@
         if (className) node.className = className;
         if (text !== undefined && text !== null) node.textContent = String(text);
         return node;
-      }
-
-      const ICON_PATHS = {
-        copy: [
-          ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
-          ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
-        ],
-        check: [
-          ['polyline', { points: '20 6 9 17 4 12' }],
-        ],
-        refresh: [
-          ['path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
-          ['path', { d: 'M3 3v5h5' }],
-          ['path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }],
-          ['path', { d: 'M16 16h5v5' }],
-        ],
-        terminal: [
-          ['polyline', { points: '4 17 10 11 4 5' }],
-          ['line', { x1: '12', y1: '19', x2: '20', y2: '19' }],
-        ],
-        key: [
-          ['circle', { cx: '7.5', cy: '15.5', r: '4.5' }],
-          ['path', { d: 'm21 2-9.6 9.6' }],
-          ['path', { d: 'm15.5 7.5 3 3L22 7l-3-3' }],
-        ],
-        close: [
-          ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
-          ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }],
-        ],
-      };
-
-      function makeIcon(name, extraClass) {
-        const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '1.8');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.setAttribute('class', extraClass ? `icon ${extraClass}` : 'icon');
-        (ICON_PATHS[name] || []).forEach(([tag, attrs]) => {
-          const child = document.createElementNS(SVG_NS, tag);
-          Object.entries(attrs).forEach(([k, v]) => child.setAttribute(k, v));
-          svg.appendChild(child);
-        });
-        return svg;
-      }
-
-      function setIconSlot(slot, name, extraClass) {
-        slot.textContent = '';
-        slot.appendChild(makeIcon(name, extraClass));
-      }
-
-      async function writeClipboard(text) {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-      }
-
-      // Icon-only copy feedback: zero layout shift, never collapses pill or button text.
-      async function copyWithIconFeedback(iconSlot, text, hostEl, labelEl, doneText) {
-        await writeClipboard(text);
-        if (hostEl) hostEl.classList.add('copied');
-        setIconSlot(iconSlot, 'check', 'icon-ok');
-        const origLabel = labelEl ? labelEl.textContent : '';
-        if (labelEl && doneText) labelEl.textContent = doneText;
-        clearTimeout(iconSlot._copyTimer);
-        iconSlot._copyTimer = setTimeout(() => {
-          if (hostEl) hostEl.classList.remove('copied');
-          setIconSlot(iconSlot, 'copy');
-          if (labelEl && doneText) labelEl.textContent = origLabel;
-        }, 1200);
       }
 
       function extractHashKey() {
@@ -929,8 +889,7 @@
       }
 
       function formatPercent(rate) {
-        const v = Number(rate) || 0;
-        return (v * 100).toFixed(1) + '%';
+        return ((Number(rate) || 0) * 100).toFixed(1) + '%';
       }
 
       function formatResetTime(unixSec) {
@@ -1044,10 +1003,14 @@
             const isFast = /2x|fast/i.test(m.description);
             pill.appendChild(el('span', isFast ? 'pill-suffix fast' : 'pill-suffix', m.description));
           }
-          const iconSlot = el('span', 'pill-icon');
-          setIconSlot(iconSlot, 'copy');
-          pill.appendChild(iconSlot);
-          pill.addEventListener('click', () => copyWithIconFeedback(iconSlot, m.id, pill));
+          const swap = createSwapIcon('copy', 'check', { size: 13 });
+          const trailing = el('span', 'pill-trailing');
+          trailing.appendChild(swap);
+          pill.appendChild(trailing);
+          pill.addEventListener('click', async () => {
+            await writeClipboard(m.id);
+            triggerSwap(swap, pill);
+          });
           container.appendChild(pill);
         });
       }
@@ -1146,8 +1109,15 @@
         const table = el('table');
         const thead = el('thead');
         const htr = el('tr');
-        ['时间', '模型 / 端点', '输入 (缓存命中)', '输出 (含推理)', '耗时', '状态码'].forEach((h) => {
-          htr.appendChild(el('th', '', h));
+        [
+          ['时间', ''],
+          ['模型 / 端点', ''],
+          ['输入 (缓存命中)', 'col-num'],
+          ['输出 (含推理)', 'col-num'],
+          ['耗时', 'col-num'],
+          ['状态码', 'col-num'],
+        ].forEach(([h, cls]) => {
+          htr.appendChild(el('th', cls, h));
         });
         thead.appendChild(htr);
         table.appendChild(thead);
@@ -1175,18 +1145,18 @@
           const isCompanion = lg.traffic_type === 'media' || lg.traffic_type === 'websocket' || totalTok === 0;
 
           if (isCompanion) {
-            tr.appendChild(el('td', 'cell-faint tabular', '—'));
-            tr.appendChild(el('td', 'cell-faint tabular', '—'));
+            tr.appendChild(el('td', 'cell-faint tabular col-num', '—'));
+            tr.appendChild(el('td', 'cell-faint tabular col-num', '—'));
           } else {
             const totalIn = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0);
-            const inTd = el('td', 'tabular');
+            const inTd = el('td', 'tabular col-num');
             inTd.appendChild(el('span', '', formatTokens(totalIn)));
             if ((lg.cached_input_tokens || 0) > 0) {
               inTd.appendChild(el('span', 'cell-muted', ` (${formatTokens(lg.cached_input_tokens)} 缓存)`));
             }
             tr.appendChild(inTd);
 
-            const outTd = el('td', 'tabular');
+            const outTd = el('td', 'tabular col-num');
             outTd.appendChild(el('span', '', formatTokens(lg.output_tokens)));
             if ((lg.reasoning_tokens || 0) > 0) {
               outTd.appendChild(el('span', 'cell-muted', ` (${formatTokens(lg.reasoning_tokens)} 推理)`));
@@ -1194,9 +1164,9 @@
             tr.appendChild(outTd);
           }
 
-          tr.appendChild(el('td', 'cell-muted tabular', formatLatency(lg.latency_ms)));
+          tr.appendChild(el('td', 'cell-muted tabular col-num', formatLatency(lg.latency_ms)));
 
-          const stTd = el('td');
+          const stTd = el('td', 'col-num');
           const code = Number(lg.status_code) || 0;
           const chip = el('span', 'status-chip tabular');
           let dotCls = 'dot-ok';
@@ -1278,14 +1248,13 @@
           if (resp.status === 401) {
             localStorage.removeItem(STORAGE_KEY);
             currentKey = '';
+            lastData = null;
             $('loadingSkeleton').classList.add('hidden');
-            showAuthModal('该 API Key 已被停用或无效，请重新输入');
+            showAuthModal('该 API Key 已被停用、已过期或无效，请重新输入');
             return;
           }
 
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status}`);
-          }
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
           const data = await resp.json();
           lastData = data;
@@ -1328,20 +1297,27 @@
         }
       }
 
-      // Mount static icons
-      setIconSlot($('keyCopyIcon'), 'copy');
-      setIconSlot($('refreshBtnIcon'), 'refresh');
-      setIconSlot($('configBtnIcon'), 'terminal');
-      setIconSlot($('switchKeyBtn'), 'key');
-      setIconSlot($('authCloseBtn'), 'close');
-      setIconSlot($('configCloseBtn'), 'close');
-      setIconSlot($('copyConfigIconBtn'), 'copy');
-      setIconSlot($('copyConfigBtnIcon'), 'copy');
+      // Mount authentic Lucide icons
+      const keyCopySwap = createSwapIcon('copy', 'check', { size: 13 });
+      $('keyCopySlot').appendChild(keyCopySwap);
+      $('refreshBtnIcon').appendChild(createIcon('refresh-cw', { size: 14 }));
+      $('configBtnIcon').appendChild(createIcon('terminal', { size: 14 }));
+      $('switchKeyIcon').appendChild(createIcon('key-round', { size: 14 }));
+      $('authCloseBtn').appendChild(createIcon('x', { size: 15 }));
+      $('configCloseBtn').appendChild(createIcon('x', { size: 15 }));
 
-      // Event bindings
-      $('keyBadge').addEventListener('click', () => {
-        if (currentKey) copyWithIconFeedback($('keyCopyIcon'), currentKey, $('keyBadge'));
+      const codeIconSwap = createSwapIcon('copy', 'check', { size: 14 });
+      $('copyConfigIconBtn').appendChild(codeIconSwap);
+      const codeBtnSwap = createSwapIcon('copy', 'check', { size: 14 });
+      $('copyConfigBtnSwap').appendChild(codeBtnSwap);
+
+      // Events
+      $('keyBadge').addEventListener('click', async () => {
+        if (!currentKey) return;
+        await writeClipboard(currentKey);
+        triggerSwap(keyCopySwap, $('keyBadge'));
       });
+
       $('authCloseBtn').addEventListener('click', () => {
         if (canDismissAuthModal()) hideAuthModal();
       });
@@ -1351,6 +1327,7 @@
       $('authBackdrop').addEventListener('click', (e) => {
         if (e.target === $('authBackdrop') && canDismissAuthModal()) hideAuthModal();
       });
+
       $('authForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const val = $('authInput').value.trim();
@@ -1383,12 +1360,13 @@
         });
       });
 
-      $('copyConfigBtn').addEventListener('click', () => {
-        copyWithIconFeedback($('copyConfigBtnIcon'), $('configCode').textContent, null, $('copyConfigBtnLabel'), '已复制');
-      });
-      $('copyConfigIconBtn').addEventListener('click', () => {
-        copyWithIconFeedback($('copyConfigIconBtn'), $('configCode').textContent);
-      });
+      async function copySetupConfig() {
+        await writeClipboard($('configCode').textContent);
+        triggerSwap(codeBtnSwap);
+        triggerSwap(codeIconSwap);
+      }
+      $('copyConfigBtn').addEventListener('click', copySetupConfig);
+      $('copyConfigIconBtn').addEventListener('click', copySetupConfig);
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
