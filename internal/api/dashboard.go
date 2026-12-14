@@ -10,8 +10,8 @@ import (
 )
 
 type dashboardKeyInfo struct {
-	Name      string `json:"name"`
 	KeyPrefix string `json:"key_prefix"`
+	ExpiresAt int64  `json:"expires_at"`
 }
 
 type dashboardRefreshStatus struct {
@@ -47,7 +47,7 @@ type dashboardResponse struct {
 	RecentLogs      []store.RequestLog     `json:"recent_logs"`
 }
 
-func (s *Server) handleFriendDashboard(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	rawKey, _ := proxy.ExtractVirtualKey(r)
 	apiKey, ok := s.store.Authenticate(rawKey)
 	if !ok {
@@ -100,8 +100,8 @@ func (s *Server) handleFriendDashboard(w http.ResponseWriter, r *http.Request) {
 
 	resp := dashboardResponse{
 		KeyInfo: dashboardKeyInfo{
-			Name:      apiKey.Name,
 			KeyPrefix: apiKey.KeyPrefix,
+			ExpiresAt: apiKey.ExpiresAt,
 		},
 		EndpointBaseURL: s.resolvePublicBaseURL(r),
 		RefreshStatus: dashboardRefreshStatus{

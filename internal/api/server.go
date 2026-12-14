@@ -41,7 +41,7 @@ type Dependencies struct {
 	Now      func() time.Time
 }
 
-// Server exposes the embedded Web UI, friend dashboard API, admin API, /v1/models, and reverse proxy.
+// Server exposes the embedded Web UI, user dashboard API, admin API, /v1/models, and reverse proxy.
 type Server struct {
 	cfg           *config.Config
 	store         *store.Store
@@ -90,13 +90,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin", s.serveEmbeddedHTML("admin.html"))
 	mux.HandleFunc("GET /admin/{$}", s.serveEmbeddedHTML("admin.html"))
 
-	mux.HandleFunc("GET /api/dashboard", s.handleFriendDashboard)
+	mux.HandleFunc("GET /api/dashboard", s.handleDashboard)
 
 	mux.HandleFunc("GET /api/admin/status", s.requireAdmin(s.handleAdminStatus))
 	mux.HandleFunc("POST /api/admin/sync", s.requireAdmin(s.handleAdminSync))
+	mux.HandleFunc("POST /api/admin/quota/refresh", s.requireAdmin(s.handleAdminQuotaRefresh))
+	mux.HandleFunc("POST /api/admin/limiter/reset", s.requireAdmin(s.handleAdminLimiterReset))
+	mux.HandleFunc("GET /api/admin/logs", s.requireAdmin(s.handleAdminLogs))
+	mux.HandleFunc("GET /api/admin/analytics", s.requireAdmin(s.handleAdminAnalytics))
 	mux.HandleFunc("GET /api/admin/keys", s.requireAdmin(s.handleAdminListKeys))
 	mux.HandleFunc("POST /api/admin/keys", s.requireAdmin(s.handleAdminCreateKey))
 	mux.HandleFunc("PATCH /api/admin/keys/{id}", s.requireAdmin(s.handleAdminUpdateKey))
+	mux.HandleFunc("DELETE /api/admin/keys/{id}", s.requireAdmin(s.handleAdminDeleteKey))
 
 	mux.HandleFunc("GET /v1/models", s.handleModels)
 

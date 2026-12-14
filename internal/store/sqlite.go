@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS api_keys (
     key_hash      TEXT NOT NULL UNIQUE,
     status        TEXT NOT NULL DEFAULT 'active',
     created_at    INTEGER NOT NULL,
-    last_used_at  INTEGER NOT NULL DEFAULT 0
+    last_used_at  INTEGER NOT NULL DEFAULT 0,
+    expires_at    INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash);
@@ -130,6 +131,10 @@ func Open(dbPath string, logger *slog.Logger) (*Store, error) {
 	if _, err := writerDB.ExecContext(ctx, schemaDDL); err != nil {
 		_ = writerDB.Close()
 		return nil, fmt.Errorf("apply schema ddl: %w", err)
+	}
+	if err := ensureKeyExpiresAtColumn(ctx, writerDB); err != nil {
+		_ = writerDB.Close()
+		return nil, fmt.Errorf("migrate api_keys.expires_at: %w", err)
 	}
 
 	readerDSN := buildSQLiteDSN(absPath, true)
@@ -232,4 +237,34 @@ func (s *Store) Close(ctx context.Context) error {
 // DroppedLogs returns the count of request logs dropped due to queue saturation.
 func (s *Store) DroppedLogs() uint64 {
 	return s.droppedLogs.Load()
+}
+
+func ensureKeyExpiresAtColumn(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `PRAGMA table_info(api_keys);`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+
+	hasExpiresAt := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == "expires_at" {
+			hasExpiresAt = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if hasExpiresAt {
+		return nil
+	}
+	_, err = db.ExecContext(ctx, `ALTER TABLE api_keys ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0;`)
+	return err
 }

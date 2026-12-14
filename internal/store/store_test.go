@@ -40,7 +40,7 @@ func TestStore_KeyLifecycleHashOnlyAndImmediateRevocation(t *testing.T) {
 	st, dbPath := newTestStore(t)
 	ctx := context.Background()
 
-	rawKey, created, err := st.CreateKey(ctx, "Friend-A")
+	rawKey, created, err := st.CreateKey(ctx, "Client-A")
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
@@ -50,8 +50,8 @@ func TestStore_KeyLifecycleHashOnlyAndImmediateRevocation(t *testing.T) {
 	if created.Status != store.KeyStatusActive {
 		t.Fatalf("status = %q, want active", created.Status)
 	}
-	if created.Name != "Friend-A" {
-		t.Fatalf("name = %q, want Friend-A", created.Name)
+	if created.Name != "Client-A" {
+		t.Fatalf("name = %q, want Client-A", created.Name)
 	}
 
 	// Verify raw plaintext key NEVER exists anywhere across SQLite main, WAL, or SHM files,
@@ -77,7 +77,7 @@ func TestStore_KeyLifecycleHashOnlyAndImmediateRevocation(t *testing.T) {
 
 	// Revoke key -> takes effect immediately in hot cache.
 	revokedStatus := store.KeyStatusRevoked
-	updated, err := st.UpdateKey(ctx, created.ID, &revokedStatus, nil)
+	updated, err := st.UpdateKey(ctx, created.ID, &revokedStatus, nil, nil)
 	if err != nil {
 		t.Fatalf("UpdateKey revoke: %v", err)
 	}
@@ -90,8 +90,8 @@ func TestStore_KeyLifecycleHashOnlyAndImmediateRevocation(t *testing.T) {
 
 	// Restore + rename key -> immediately active again.
 	activeStatus := store.KeyStatusActive
-	newName := "Friend-A-Mac"
-	restored, err := st.UpdateKey(ctx, created.ID, &activeStatus, &newName)
+	newName := "Client-A-Mac"
+	restored, err := st.UpdateKey(ctx, created.ID, &activeStatus, &newName, nil)
 	if err != nil {
 		t.Fatalf("UpdateKey restore: %v", err)
 	}
@@ -104,8 +104,44 @@ func TestStore_KeyLifecycleHashOnlyAndImmediateRevocation(t *testing.T) {
 	}
 
 	// Updating nonexistent ID returns ErrNotFound.
-	if _, err := st.UpdateKey(ctx, 999999, &revokedStatus, nil); !errors.Is(err, store.ErrNotFound) {
+	if _, err := st.UpdateKey(ctx, 999999, &revokedStatus, nil, nil); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound, got %v", err)
+	}
+
+	// Expiry enforcement: past expires_at immediately fails auth; renewing re-enables auth.
+	pastExp := time.Now().Unix() - 10
+	if _, err := st.UpdateKey(ctx, created.ID, nil, nil, &pastExp); err != nil {
+		t.Fatalf("UpdateKey expire: %v", err)
+	}
+	if _, ok := st.Authenticate(rawKey); ok {
+		t.Fatal("expected expired key to fail auth")
+	}
+	futureExp := time.Now().Unix() + 3600
+	if _, err := st.UpdateKey(ctx, created.ID, nil, nil, &futureExp); err != nil {
+		t.Fatalf("UpdateKey renew: %v", err)
+	}
+	if _, ok := st.Authenticate(rawKey); !ok {
+		t.Fatal("expected renewed key to succeed auth")
+	}
+
+	// Permanent DeleteKey cleans up associated logs under FK constraints and evicts from cache.
+	st.EnqueueLog(store.RequestLog{
+		KeyID:       created.ID,
+		CreatedAt:   time.Now().Unix(),
+		Endpoint:    "/v1/responses",
+		Model:       "grok-4.7",
+		TrafficType: store.TrafficInference,
+		StatusCode:  200,
+		LatencyMs:   100,
+	})
+	if err := st.DeleteKey(ctx, created.ID); err != nil {
+		t.Fatalf("DeleteKey: %v", err)
+	}
+	if _, ok := st.Authenticate(rawKey); ok {
+		t.Fatal("expected deleted key to immediately fail auth")
+	}
+	if err := st.DeleteKey(ctx, created.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("expected ErrNotFound on repeat delete, got %v", err)
 	}
 }
 
@@ -114,11 +150,11 @@ func TestStore_LogsPerKeyIsolationAggregationAndRetention(t *testing.T) {
 	st, dbPath := newTestStore(t)
 	ctx := context.Background()
 
-	_, keyA, err := st.CreateKey(ctx, "Friend-A")
+	_, keyA, err := st.CreateKey(ctx, "Client-A")
 	if err != nil {
 		t.Fatalf("CreateKey A: %v", err)
 	}
-	_, keyB, err := st.CreateKey(ctx, "Friend-B")
+	_, keyB, err := st.CreateKey(ctx, "Client-B")
 	if err != nil {
 		t.Fatalf("CreateKey B: %v", err)
 	}

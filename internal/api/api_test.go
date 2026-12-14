@@ -205,7 +205,7 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 		}
 	}
 
-	// 3. Create two isolated friend keys via Admin API.
+	// 3. Create two isolated virtual keys via Admin API.
 	createKey := func(name string) (int64, string, string) {
 		req, _ := http.NewRequest(http.MethodPost, ts.server.URL+"/api/admin/keys", strings.NewReader(fmt.Sprintf(`{"name":%q}`, name)))
 		req.Header.Set("Authorization", "Bearer "+ts.adminPassword)
@@ -309,14 +309,15 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 		t.Fatalf("Alice dashboard status = %d: %s", codeA, string(bodyA))
 	}
 	rawStr := string(bodyA)
-	for _, forbidden := range []string{"Bob", "GrokBot", "owner@example.com", "prepaidBalance"} {
+	// Ensure neither admin internal remark ("Alice"/"Bob") nor upstream PII/pool leaks to /api/dashboard.
+	for _, forbidden := range []string{"Alice", "Bob", "GrokBot", "owner@example.com", "prepaidBalance"} {
 		if strings.Contains(rawStr, forbidden) {
 			t.Fatalf("forbidden leak %q in Alice dashboard: %s", forbidden, rawStr)
 		}
 	}
 	var dashA struct {
 		KeyInfo struct {
-			Name string `json:"name"`
+			KeyPrefix string `json:"key_prefix"`
 		} `json:"key_info"`
 		RefreshStatus struct {
 			Source        string `json:"source"`
@@ -333,7 +334,7 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 	if err := json.Unmarshal(bodyA, &dashA); err != nil {
 		t.Fatalf("unmarshal dashA: %v", err)
 	}
-	if dashA.KeyInfo.Name != "Alice" || len(dashA.RecentLogs) != 2 || len(dashA.QuotaWindows) != 1 {
+	if !strings.HasPrefix(dashA.KeyInfo.KeyPrefix, "sk-gsk-") || len(dashA.RecentLogs) != 2 || len(dashA.QuotaWindows) != 1 {
 		t.Fatalf("unexpected dashA: %+v", dashA)
 	}
 	if dashA.RefreshStatus.Source != "live" || dashA.QuotaWindows[0].UsedPercent != 22.0 {
@@ -391,7 +392,8 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 		t.Fatalf("Bob dashboard status = %d, want 200", codeBob)
 	}
 
-	// 8. Admin status & manual sync endpoints succeed.
+	// 8. Admin status exposes full operator diagnostics (URL, email, auth_index, quota windows)
+	// while /api/dashboard (checked above) never exposes them.
 	reqStatus, _ := http.NewRequest(http.MethodGet, ts.server.URL+"/api/admin/status", nil)
 	reqStatus.Header.Set("Authorization", "Bearer "+ts.adminPassword)
 	respStatus, err := http.DefaultClient.Do(reqStatus)
@@ -400,8 +402,147 @@ func TestEndToEnd_AdminKeysIsolationModelsQuotaAndUI(t *testing.T) {
 	}
 	statusBody, _ := io.ReadAll(respStatus.Body)
 	_ = respStatus.Body.Close()
-	if respStatus.StatusCode != http.StatusOK || strings.Contains(string(statusBody), "owner@example.com") {
+	if respStatus.StatusCode != http.StatusOK {
 		t.Fatalf("admin status = %d body=%s", respStatus.StatusCode, string(statusBody))
+	}
+	var adminSt struct {
+		Upstream struct {
+			CLIProxyBaseURL string `json:"cliproxy_base_url"`
+			XAIAuthEmail    string `json:"xai_auth_email"`
+			XAIAuthIndex    string `json:"xai_auth_index"`
+		} `json:"upstream"`
+		Quota struct {
+			Windows []quota.Window `json:"windows"`
+		} `json:"quota"`
+	}
+	if err := json.Unmarshal(statusBody, &adminSt); err != nil {
+		t.Fatalf("decode admin status: %v", err)
+	}
+	if adminSt.Upstream.CLIProxyBaseURL == "" || adminSt.Upstream.XAIAuthEmail != "owner@example.com" || adminSt.Upstream.XAIAuthIndex != "xai-auth-idx-0001" {
+		t.Fatalf("unexpected admin upstream diagnostics: %+v", adminSt.Upstream)
+	}
+	if len(adminSt.Quota.Windows) != 1 || adminSt.Quota.Windows[0].UsedPercent != 22.0 {
+		t.Fatalf("expected admin quota windows, got %+v", adminSt.Quota.Windows)
+	}
+
+	// 8b. Admin force quota refresh bypasses the 600s lockout and admin limiter reset clears lock.
+	reqForceQuota, _ := http.NewRequest(http.MethodPost, ts.server.URL+"/api/admin/quota/refresh", nil)
+	reqForceQuota.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respFQ, err := http.DefaultClient.Do(reqForceQuota)
+	if err != nil {
+		t.Fatalf("POST /api/admin/quota/refresh: %v", err)
+	}
+	_ = respFQ.Body.Close()
+	if respFQ.StatusCode != http.StatusOK || ts.quotaFetches.Load() != 3 {
+		t.Fatalf("admin force quota refresh status=%d fetches=%d, want 200 & 3", respFQ.StatusCode, ts.quotaFetches.Load())
+	}
+
+	reqResetLim, _ := http.NewRequest(http.MethodPost, ts.server.URL+"/api/admin/limiter/reset", nil)
+	reqResetLim.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respRL, err := http.DefaultClient.Do(reqResetLim)
+	if err != nil {
+		t.Fatalf("POST /api/admin/limiter/reset: %v", err)
+	}
+	var rlOut struct {
+		Limiter quota.LimiterState `json:"limiter"`
+	}
+	_ = json.NewDecoder(respRL.Body).Decode(&rlOut)
+	_ = respRL.Body.Close()
+	if respRL.StatusCode != http.StatusOK || rlOut.Limiter.Locked || rlOut.Limiter.PenaltyLevel != 0 {
+		t.Fatalf("unexpected limiter reset: status=%d state=%+v", respRL.StatusCode, rlOut.Limiter)
+	}
+
+	// 8c. Admin pool logs (with key & error filters) + model share analytics.
+	reqLogs, _ := http.NewRequest(http.MethodGet, ts.server.URL+"/api/admin/logs?limit=50", nil)
+	reqLogs.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respLogs, err := http.DefaultClient.Do(reqLogs)
+	if err != nil {
+		t.Fatalf("GET /api/admin/logs: %v", err)
+	}
+	var adminLogsOut struct {
+		Logs []store.AdminRequestLog `json:"logs"`
+	}
+	_ = json.NewDecoder(respLogs.Body).Decode(&adminLogsOut)
+	_ = respLogs.Body.Close()
+	if respLogs.StatusCode != http.StatusOK || len(adminLogsOut.Logs) != 3 {
+		t.Fatalf("admin logs status=%d count=%d, want 200 & 3", respLogs.StatusCode, len(adminLogsOut.Logs))
+	}
+
+	reqLogsErr, _ := http.NewRequest(http.MethodGet, ts.server.URL+"/api/admin/logs?errors_only=true", nil)
+	reqLogsErr.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respLogsErr, err := http.DefaultClient.Do(reqLogsErr)
+	if err != nil {
+		t.Fatalf("GET /api/admin/logs?errors_only=true: %v", err)
+	}
+	var errLogsOut struct {
+		Logs []store.AdminRequestLog `json:"logs"`
+	}
+	_ = json.NewDecoder(respLogsErr.Body).Decode(&errLogsOut)
+	_ = respLogsErr.Body.Close()
+	if respLogsErr.StatusCode != http.StatusOK || len(errLogsOut.Logs) != 0 {
+		t.Fatalf("expected 0 error logs, got status=%d count=%d", respLogsErr.StatusCode, len(errLogsOut.Logs))
+	}
+
+	reqAna, _ := http.NewRequest(http.MethodGet, ts.server.URL+"/api/admin/analytics?range=all", nil)
+	reqAna.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respAna, err := http.DefaultClient.Do(reqAna)
+	if err != nil {
+		t.Fatalf("GET /api/admin/analytics: %v", err)
+	}
+	var anaOut struct {
+		Analytics store.AdminAnalytics `json:"analytics"`
+	}
+	_ = json.NewDecoder(respAna.Body).Decode(&anaOut)
+	_ = respAna.Body.Close()
+	if respAna.StatusCode != http.StatusOK || anaOut.Analytics.Summary.Requests != 3 || len(anaOut.Analytics.Models) != 3 {
+		t.Fatalf("unexpected admin analytics: status=%d body=%+v", respAna.StatusCode, anaOut.Analytics)
+	}
+
+	// 8d. Create key with expiration, renew via PATCH, and permanently delete via DELETE.
+	futureExp := time.Now().Add(7 * 24 * time.Hour).Unix()
+	reqExpKey, _ := http.NewRequest(http.MethodPost, ts.server.URL+"/api/admin/keys", strings.NewReader(fmt.Sprintf(`{"name":"Temp-Client","expires_at":%d}`, futureExp)))
+	reqExpKey.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	reqExpKey.Header.Set("Content-Type", "application/json")
+	respExpKey, err := http.DefaultClient.Do(reqExpKey)
+	if err != nil {
+		t.Fatalf("create expiring key: %v", err)
+	}
+	var expOut struct {
+		Key    store.APIKey `json:"key"`
+		RawKey string       `json:"raw_key"`
+	}
+	_ = json.NewDecoder(respExpKey.Body).Decode(&expOut)
+	_ = respExpKey.Body.Close()
+	if respExpKey.StatusCode != http.StatusCreated || expOut.Key.ExpiresAt != futureExp {
+		t.Fatalf("unexpected expiring key: status=%d key=%+v", respExpKey.StatusCode, expOut.Key)
+	}
+
+	// Renew to permanent (expires_at=0) via PATCH.
+	reqRenew, _ := http.NewRequest(http.MethodPatch, fmt.Sprintf("%s/api/admin/keys/%d", ts.server.URL, expOut.Key.ID), strings.NewReader(`{"expires_at":0}`))
+	reqRenew.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	reqRenew.Header.Set("Content-Type", "application/json")
+	respRenew, err := http.DefaultClient.Do(reqRenew)
+	if err != nil {
+		t.Fatalf("PATCH renew key: %v", err)
+	}
+	_ = respRenew.Body.Close()
+	if respRenew.StatusCode != http.StatusOK {
+		t.Fatalf("PATCH renew status = %d", respRenew.StatusCode)
+	}
+
+	// Delete key permanently via DELETE -> immediate 401 on dashboard.
+	reqDel, _ := http.NewRequest(http.MethodDelete, fmt.Sprintf("%s/api/admin/keys/%d", ts.server.URL, expOut.Key.ID), nil)
+	reqDel.Header.Set("Authorization", "Bearer "+ts.adminPassword)
+	respDel, err := http.DefaultClient.Do(reqDel)
+	if err != nil {
+		t.Fatalf("DELETE key: %v", err)
+	}
+	_ = respDel.Body.Close()
+	if respDel.StatusCode != http.StatusOK {
+		t.Fatalf("DELETE key status = %d", respDel.StatusCode)
+	}
+	if codeAfterDel, _ := fetchDashboard(expOut.RawKey, false); codeAfterDel != http.StatusUnauthorized {
+		t.Fatalf("deleted key dashboard status = %d, want 401", codeAfterDel)
 	}
 
 	// 9. Admin brute-force protection locks IP after 10 bad attempts -> 429,

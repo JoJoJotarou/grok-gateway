@@ -75,28 +75,46 @@
     }
 
     .key-badge {
+      appearance: none;
+      border: none;
+      box-shadow: none;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 12px;
+      padding: 6px 12px;
       border-radius: 9999px;
       background: var(--bg-l1);
+      font-family: inherit;
       font-size: 12px;
       font-weight: 500;
       color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
     }
 
+    .key-badge:hover { background: var(--bg-l2); }
+    .key-badge:active { transform: scale(0.98); }
+
     .key-badge .prefix {
-      color: var(--text-secondary);
+      color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 12px;
     }
+
+    .key-badge .expiry {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .key-badge:hover .pill-icon { color: var(--text-primary); }
+    .key-badge.copied .pill-icon { color: var(--status-ok); }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .updated-label {
@@ -106,7 +124,18 @@
       margin-right: 4px;
     }
 
-    /* Buttons & Pills (Zero borders, zero box-shadows) */
+    /* Inline SVG Icons */
+    .icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .icon-ok { color: var(--status-ok); }
+
+    /* Buttons & Pills (Zero borders, zero box-shadows, never wrap) */
     .btn {
       appearance: none;
       border: none;
@@ -116,6 +145,8 @@
       font-size: 13px;
       font-weight: 500;
       line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -148,7 +179,20 @@
 
     .btn-secondary:hover { background: var(--bg-l3); }
 
-    /* Model Pills */
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      background: var(--bg-l2);
+      color: var(--text-secondary);
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-l3);
+      color: var(--text-primary);
+    }
+
+    /* Model Pills — stable width on copy (icon-only in-place morph) */
     .models-section {
       display: flex;
       flex-wrap: wrap;
@@ -170,10 +214,11 @@
       border-radius: 9999px;
       background: var(--bg-l2);
       color: var(--text-primary);
-      padding: 6px 14px;
+      padding: 6px 12px 6px 14px;
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 500;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -192,7 +237,19 @@
     }
 
     .pill-suffix.fast { color: var(--status-warn); }
-    .pill-copied { font-family: var(--font-sans); color: var(--status-ok); }
+
+    .pill-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      transition: color 140ms var(--ease-micro);
+    }
+
+    .pill:hover .pill-icon { color: var(--text-primary); }
+    .pill.copied .pill-icon { color: var(--status-ok); }
 
     /* Notice Bar (L1 surface, zero borders) */
     .notice {
@@ -608,11 +665,16 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     }
 
-    .code-box {
+    .code-wrap {
+      position: relative;
       margin-top: 16px;
+    }
+
+    .code-box {
+      margin: 0;
       background: var(--bg-l1);
       border-radius: 12px;
-      padding: 16px;
+      padding: 16px 48px 16px 16px;
       font-family: var(--font-mono);
       font-size: 12px;
       line-height: 1.6;
@@ -620,6 +682,12 @@
       white-space: pre;
       overflow-x: auto;
       transition: opacity 120ms ease-out;
+    }
+
+    .code-copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
     }
 
     .modal-footer {
@@ -644,17 +712,24 @@
     <header class="topbar">
       <div class="brand-group">
         <h1 class="page-title">Grok Gateway</h1>
-        <span id="keyBadge" class="key-badge hidden">
+        <button id="keyBadge" class="key-badge hidden" type="button" title="点击复制完整 API Key">
           <span class="dot dot-ok"></span>
-          <span id="keyName"></span>
           <span id="keyPrefix" class="prefix"></span>
-        </span>
+          <span id="keyExpiry" class="expiry tabular hidden"></span>
+          <span id="keyCopyIcon" class="pill-icon"></span>
+        </button>
       </div>
       <div class="actions">
         <span id="updatedAt" class="updated-label tabular"></span>
-        <button id="refreshBtn" class="btn btn-secondary tabular" type="button">刷新配额</button>
-        <button id="configBtn" class="btn btn-primary" type="button">接入配置</button>
-        <button id="switchKeyBtn" class="btn btn-secondary" type="button">切换 Key</button>
+        <button id="refreshBtn" class="btn btn-secondary tabular" type="button" title="刷新配额">
+          <span id="refreshBtnIcon" class="icon"></span>
+          <span id="refreshBtnLabel">刷新配额</span>
+        </button>
+        <button id="configBtn" class="btn btn-primary" type="button">
+          <span id="configBtnIcon" class="icon"></span>
+          <span>接入配置</span>
+        </button>
+        <button id="switchKeyBtn" class="btn btn-icon" type="button" title="切换 API Key" aria-label="切换 API Key"></button>
       </div>
     </header>
 
@@ -686,12 +761,14 @@
     <div class="modal">
       <div class="modal-head">
         <h2 id="authTitle" class="modal-title">输入虚拟 API Key</h2>
+        <button id="authCloseBtn" class="btn btn-icon hidden" type="button" title="关闭" aria-label="关闭"></button>
       </div>
       <p class="modal-desc">密钥仅保存在当前浏览器本地，不会以明文记录到服务端日志。</p>
       <form id="authForm" style="margin-top: 20px;">
         <input id="authInput" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-gsk-..." required>
         <div id="authError" class="form-err"></div>
         <div class="modal-footer">
+          <button id="authCancelBtn" class="btn btn-secondary hidden" type="button">取消</button>
           <button id="authSubmit" class="btn btn-primary" type="submit">进入看板</button>
         </div>
       </form>
@@ -703,7 +780,7 @@
     <div class="modal">
       <div class="modal-head">
         <h2 id="configTitle" class="modal-title">客户端一键接入配置</h2>
-        <button id="configCloseBtn" class="btn btn-secondary" type="button">关闭</button>
+        <button id="configCloseBtn" class="btn btn-icon" type="button" title="关闭" aria-label="关闭"></button>
       </div>
       <p class="modal-desc">已自动填入当前网关地址与你的虚拟 API Key，按客户端复制即可使用。</p>
       <div class="segmented" role="tablist">
@@ -711,9 +788,15 @@
         <button class="seg-tab" type="button" data-tab="claude">Claude Code</button>
         <button class="seg-tab" type="button" data-tab="openai">Cursor / OpenAI</button>
       </div>
-      <pre id="configCode" class="code-box"></pre>
+      <div class="code-wrap">
+        <pre id="configCode" class="code-box"></pre>
+        <button id="copyConfigIconBtn" class="btn btn-icon code-copy-btn" type="button" title="复制配置" aria-label="复制配置"></button>
+      </div>
       <div class="modal-footer">
-        <button id="copyConfigBtn" class="btn btn-primary" type="button">复制配置</button>
+        <button id="copyConfigBtn" class="btn btn-primary" type="button" style="min-width: 112px;">
+          <span id="copyConfigBtnIcon" class="icon"></span>
+          <span id="copyConfigBtnLabel">复制配置</span>
+        </button>
       </div>
     </div>
   </div>
@@ -721,12 +804,12 @@
   <script>
     (() => {
       const STORAGE_KEY = 'grok_gateway_key';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
       let currentKey = '';
       let lastData = null;
       let activeTab = 'grok';
       let lockUntilMs = 0;
       let fetchedAtUnix = 0;
-      let timerHandle = null;
 
       const $ = (id) => document.getElementById(id);
 
@@ -735,6 +818,88 @@
         if (className) node.className = className;
         if (text !== undefined && text !== null) node.textContent = String(text);
         return node;
+      }
+
+      const ICON_PATHS = {
+        copy: [
+          ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
+          ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+        ],
+        check: [
+          ['polyline', { points: '20 6 9 17 4 12' }],
+        ],
+        refresh: [
+          ['path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+          ['path', { d: 'M3 3v5h5' }],
+          ['path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }],
+          ['path', { d: 'M16 16h5v5' }],
+        ],
+        terminal: [
+          ['polyline', { points: '4 17 10 11 4 5' }],
+          ['line', { x1: '12', y1: '19', x2: '20', y2: '19' }],
+        ],
+        key: [
+          ['circle', { cx: '7.5', cy: '15.5', r: '4.5' }],
+          ['path', { d: 'm21 2-9.6 9.6' }],
+          ['path', { d: 'm15.5 7.5 3 3L22 7l-3-3' }],
+        ],
+        close: [
+          ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
+          ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }],
+        ],
+      };
+
+      function makeIcon(name, extraClass) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', extraClass ? `icon ${extraClass}` : 'icon');
+        (ICON_PATHS[name] || []).forEach(([tag, attrs]) => {
+          const child = document.createElementNS(SVG_NS, tag);
+          Object.entries(attrs).forEach(([k, v]) => child.setAttribute(k, v));
+          svg.appendChild(child);
+        });
+        return svg;
+      }
+
+      function setIconSlot(slot, name, extraClass) {
+        slot.textContent = '';
+        slot.appendChild(makeIcon(name, extraClass));
+      }
+
+      async function writeClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+      }
+
+      // Icon-only copy feedback: zero layout shift, never collapses pill or button text.
+      async function copyWithIconFeedback(iconSlot, text, hostEl, labelEl, doneText) {
+        await writeClipboard(text);
+        if (hostEl) hostEl.classList.add('copied');
+        setIconSlot(iconSlot, 'check', 'icon-ok');
+        const origLabel = labelEl ? labelEl.textContent : '';
+        if (labelEl && doneText) labelEl.textContent = doneText;
+        clearTimeout(iconSlot._copyTimer);
+        iconSlot._copyTimer = setTimeout(() => {
+          if (hostEl) hostEl.classList.remove('copied');
+          setIconSlot(iconSlot, 'copy');
+          if (labelEl && doneText) labelEl.textContent = origLabel;
+        }, 1200);
       }
 
       function extractHashKey() {
@@ -795,28 +960,15 @@
         return v + 'ms';
       }
 
-      async function copyWithMorph(btn, text, successLabel) {
-        try {
-          await navigator.clipboard.writeText(text);
-        } catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        const origNodes = Array.from(btn.childNodes);
-        btn.textContent = successLabel || '已复制 ✓';
-        setTimeout(() => {
-          btn.textContent = '';
-          origNodes.forEach((n) => btn.appendChild(n));
-        }, 1200);
+      function canDismissAuthModal() {
+        return Boolean(currentKey && lastData);
       }
 
       function showAuthModal(errMsg) {
+        const dismissible = canDismissAuthModal();
+        $('authTitle').textContent = dismissible ? '切换虚拟 API Key' : '输入虚拟 API Key';
+        $('authCloseBtn').classList.toggle('hidden', !dismissible);
+        $('authCancelBtn').classList.toggle('hidden', !dismissible);
         $('authError').textContent = errMsg || '';
         $('authInput').value = '';
         $('authBackdrop').classList.add('open');
@@ -830,15 +982,12 @@
       function updateTimers() {
         const nowMs = Date.now();
         const refreshBtn = $('refreshBtn');
+        const refreshLabel = $('refreshBtnLabel');
         const updatedEl = $('updatedAt');
 
         if (fetchedAtUnix > 0) {
           const age = Math.max(0, Math.floor(nowMs / 1000) - fetchedAtUnix);
-          if (age < 60) {
-            updatedEl.textContent = `更新于 ${age} 秒前`;
-          } else {
-            updatedEl.textContent = `更新于 ${Math.floor(age / 60)} 分钟前`;
-          }
+          updatedEl.textContent = age < 60 ? `更新于 ${age} 秒前` : `更新于 ${Math.floor(age / 60)} 分钟前`;
         } else {
           updatedEl.textContent = '';
         }
@@ -846,10 +995,10 @@
         if (lockUntilMs > nowMs) {
           const rem = Math.ceil((lockUntilMs - nowMs) / 1000);
           refreshBtn.disabled = true;
-          refreshBtn.textContent = `冷却中 (${rem}s)`;
+          refreshLabel.textContent = `冷却中 (${rem}s)`;
         } else {
           refreshBtn.disabled = false;
-          refreshBtn.textContent = '刷新配额';
+          refreshLabel.textContent = '刷新配额';
         }
       }
 
@@ -858,32 +1007,21 @@
         pop.appendChild(el('div', 'popover-title', 'Token 精细拆解'));
 
         const totalIn = (stats.uncached_input_tokens || 0) + (stats.cached_input_tokens || 0);
-        const r1 = el('div', 'popover-row');
-        r1.appendChild(el('span', '', '总输入 Tokens'));
-        r1.appendChild(el('strong', 'tabular', formatTokens(totalIn)));
-        pop.appendChild(r1);
-
-        const r2 = el('div', 'popover-row');
-        r2.appendChild(el('span', '', '└ 未缓存新输入'));
-        r2.appendChild(el('strong', 'tabular', formatTokens(stats.uncached_input_tokens)));
-        pop.appendChild(r2);
-
-        const r3 = el('div', 'popover-row');
-        r3.appendChild(el('span', '', `└ 缓存命中读取 (${formatPercent(stats.cache_hit_rate)})`));
-        r3.appendChild(el('strong', 'tabular', formatTokens(stats.cached_input_tokens)));
-        pop.appendChild(r3);
-
-        const r4 = el('div', 'popover-row');
-        r4.appendChild(el('span', '', '总输出 Tokens'));
-        r4.appendChild(el('strong', 'tabular', formatTokens(stats.output_tokens)));
-        pop.appendChild(r4);
-
+        const rows = [
+          ['总输入 Tokens', formatTokens(totalIn)],
+          ['└ 未缓存新输入', formatTokens(stats.uncached_input_tokens)],
+          [`└ 缓存命中读取 (${formatPercent(stats.cache_hit_rate)})`, formatTokens(stats.cached_input_tokens)],
+          ['总输出 Tokens', formatTokens(stats.output_tokens)],
+        ];
         if ((stats.reasoning_tokens || 0) > 0) {
-          const r5 = el('div', 'popover-row');
-          r5.appendChild(el('span', '', '└ 其中思维链推理'));
-          r5.appendChild(el('strong', 'tabular', formatTokens(stats.reasoning_tokens)));
-          pop.appendChild(r5);
+          rows.push(['└ 其中思维链推理', formatTokens(stats.reasoning_tokens)]);
         }
+        rows.forEach(([k, v]) => {
+          const row = el('div', 'popover-row');
+          row.appendChild(el('span', '', k));
+          row.appendChild(el('strong', 'tabular', v));
+          pop.appendChild(row);
+        });
         return pop;
       }
 
@@ -895,17 +1033,21 @@
           return;
         }
         container.classList.remove('hidden');
-        container.appendChild(el('span', 'models-label', '主力模型（点击复制）'));
+        container.appendChild(el('span', 'models-label', '主力模型'));
 
         models.forEach((m) => {
           const pill = el('button', 'pill');
           pill.type = 'button';
+          pill.title = `复制模型 ID：${m.id}`;
           pill.appendChild(el('span', '', m.id));
           if (m.description) {
             const isFast = /2x|fast/i.test(m.description);
             pill.appendChild(el('span', isFast ? 'pill-suffix fast' : 'pill-suffix', m.description));
           }
-          pill.addEventListener('click', () => copyWithMorph(pill, m.id, '已复制 ✓'));
+          const iconSlot = el('span', 'pill-icon');
+          setIconSlot(iconSlot, 'copy');
+          pill.appendChild(iconSlot);
+          pill.addEventListener('click', () => copyWithIconFeedback(iconSlot, m.id, pill));
           container.appendChild(pill);
         });
       }
@@ -940,27 +1082,22 @@
           const sub = el('div', 'submetrics breakdown-trigger');
           sub.tabIndex = 0;
 
-          const m1 = el('div');
-          m1.appendChild(el('div', 'submetric-label', '本周期请求'));
-          m1.appendChild(el('div', 'submetric-val tabular', String(stats.requests || 0)));
-          sub.appendChild(m1);
-
-          const m2 = el('div');
-          m2.appendChild(el('div', 'submetric-label', '本周期 Tokens'));
-          m2.appendChild(el('div', 'submetric-val tabular', formatTokens(stats.total_tokens)));
-          sub.appendChild(m2);
-
-          const m3 = el('div');
-          m3.appendChild(el('div', 'submetric-label', '缓存命中率'));
-          m3.appendChild(el('div', 'submetric-val tabular', formatPercent(stats.cache_hit_rate)));
-          sub.appendChild(m3);
+          [
+            ['本周期请求', String(stats.requests || 0)],
+            ['本周期 Tokens', formatTokens(stats.total_tokens)],
+            ['缓存命中率', formatPercent(stats.cache_hit_rate)],
+          ].forEach(([lbl, val]) => {
+            const box = el('div');
+            box.appendChild(el('div', 'submetric-label', lbl));
+            box.appendChild(el('div', 'submetric-val tabular', val));
+            sub.appendChild(box);
+          });
 
           sub.appendChild(buildBreakdownPopover(stats));
           card.appendChild(sub);
           grid.appendChild(card);
         });
 
-        // Today cumulative card (always visible)
         const today = data.today_stats || {};
         const todayCard = el('article', 'card');
         const tHead = el('div', 'card-head');
@@ -976,13 +1113,12 @@
         const tSub = el('div', 'submetrics cols-4 breakdown-trigger');
         tSub.tabIndex = 0;
 
-        const cells = [
+        [
           ['未缓存输入', formatTokens(today.uncached_input_tokens)],
           ['缓存命中输入', `${formatTokens(today.cached_input_tokens)} (${formatPercent(today.cache_hit_rate)})`],
           ['总输出 Tokens', formatTokens(today.output_tokens)],
           ['思维链推理', formatTokens(today.reasoning_tokens)],
-        ];
-        cells.forEach(([lbl, val]) => {
+        ].forEach(([lbl, val]) => {
           const box = el('div');
           box.appendChild(el('div', 'submetric-label', lbl));
           box.appendChild(el('div', 'submetric-val tabular', val));
@@ -1022,11 +1158,16 @@
           tr.appendChild(el('td', 'cell-faint tabular', formatLogTime(lg.created_at)));
 
           const modelTd = el('td');
+          const primaryLine = el('div');
+          primaryLine.appendChild(el('span', 'mono', lg.model || lg.endpoint));
+          if (lg.traffic_type === 'media') {
+            primaryLine.appendChild(el('span', 'cell-faint', ' · 语音/多媒体'));
+          } else if (lg.traffic_type === 'websocket') {
+            primaryLine.appendChild(el('span', 'cell-faint', ' · WebSocket'));
+          }
+          modelTd.appendChild(primaryLine);
           if (lg.model) {
-            modelTd.appendChild(el('div', 'mono', lg.model));
             modelTd.appendChild(el('div', 'cell-faint mono', lg.endpoint));
-          } else {
-            modelTd.appendChild(el('div', 'mono', lg.endpoint));
           }
           tr.appendChild(modelTd);
 
@@ -1034,14 +1175,8 @@
           const isCompanion = lg.traffic_type === 'media' || lg.traffic_type === 'websocket' || totalTok === 0;
 
           if (isCompanion) {
-            const merged = el('td');
-            merged.colSpan = 2;
-            const pill = el('span', 'media-pill');
-            const label = lg.traffic_type === 'websocket' ? '配套请求 · WebSocket' : '配套请求 · 语音/多媒体';
-            pill.appendChild(el('span', '', label));
-            pill.appendChild(el('span', 'cell-muted mono', lg.endpoint));
-            merged.appendChild(pill);
-            tr.appendChild(merged);
+            tr.appendChild(el('td', 'cell-faint tabular', '—'));
+            tr.appendChild(el('td', 'cell-faint tabular', '—'));
           } else {
             const totalIn = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0);
             const inTd = el('td', 'tabular');
@@ -1157,8 +1292,17 @@
           hideAuthModal();
           $('loadingSkeleton').classList.add('hidden');
 
-          $('keyName').textContent = (data.key_info && data.key_info.name) || '';
           $('keyPrefix').textContent = (data.key_info && data.key_info.key_prefix) || '';
+          const expUnix = (data.key_info && data.key_info.expires_at) || 0;
+          if (expUnix > 0) {
+            const d = new Date(expUnix * 1000);
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            $('keyExpiry').textContent = `· ${mm}-${dd} 到期`;
+            $('keyExpiry').classList.remove('hidden');
+          } else {
+            $('keyExpiry').classList.add('hidden');
+          }
           $('keyBadge').classList.remove('hidden');
 
           const rs = data.refresh_status || {};
@@ -1184,7 +1328,29 @@
         }
       }
 
+      // Mount static icons
+      setIconSlot($('keyCopyIcon'), 'copy');
+      setIconSlot($('refreshBtnIcon'), 'refresh');
+      setIconSlot($('configBtnIcon'), 'terminal');
+      setIconSlot($('switchKeyBtn'), 'key');
+      setIconSlot($('authCloseBtn'), 'close');
+      setIconSlot($('configCloseBtn'), 'close');
+      setIconSlot($('copyConfigIconBtn'), 'copy');
+      setIconSlot($('copyConfigBtnIcon'), 'copy');
+
       // Event bindings
+      $('keyBadge').addEventListener('click', () => {
+        if (currentKey) copyWithIconFeedback($('keyCopyIcon'), currentKey, $('keyBadge'));
+      });
+      $('authCloseBtn').addEventListener('click', () => {
+        if (canDismissAuthModal()) hideAuthModal();
+      });
+      $('authCancelBtn').addEventListener('click', () => {
+        if (canDismissAuthModal()) hideAuthModal();
+      });
+      $('authBackdrop').addEventListener('click', (e) => {
+        if (e.target === $('authBackdrop') && canDismissAuthModal()) hideAuthModal();
+      });
       $('authForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const val = $('authInput').value.trim();
@@ -1218,18 +1384,21 @@
       });
 
       $('copyConfigBtn').addEventListener('click', () => {
-        copyWithMorph($('copyConfigBtn'), $('configCode').textContent, '已复制 ✓');
+        copyWithIconFeedback($('copyConfigBtnIcon'), $('configCode').textContent, null, $('copyConfigBtnLabel'), '已复制');
+      });
+      $('copyConfigIconBtn').addEventListener('click', () => {
+        copyWithIconFeedback($('copyConfigIconBtn'), $('configCode').textContent);
       });
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           $('configBackdrop').classList.remove('open');
+          if (canDismissAuthModal()) hideAuthModal();
         }
       });
 
-      // Boot
       currentKey = extractHashKey();
-      timerHandle = setInterval(updateTimers, 1000);
+      setInterval(updateTimers, 1000);
       loadDashboard(false);
     })();
   </script>

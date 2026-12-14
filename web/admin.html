@@ -43,9 +43,9 @@
     .mono { font-family: var(--font-mono); font-size: 12px; }
 
     .container {
-      max-width: 1080px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 28px 24px 64px;
+      padding: 28px 24px 72px;
     }
 
     .stack-lg > * + * { margin-top: 32px; }
@@ -84,9 +84,20 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
+    /* Inline SVG Icons */
+    .icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .icon-ok { color: var(--status-ok); }
+
+    /* Buttons (Zero borders, zero shadows, never wrap) */
     .btn {
       appearance: none;
       border: none;
@@ -96,12 +107,14 @@
       font-size: 13px;
       font-weight: 500;
       line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro), opacity 140ms var(--ease-micro);
+      transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro), opacity 140ms var(--ease-micro);
     }
 
     .btn:active:not(:disabled) { transform: scale(0.98); }
@@ -126,10 +139,111 @@
       font-size: 12px;
     }
 
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      background: var(--bg-l2);
+      color: var(--text-secondary);
+    }
+    .btn-icon:hover {
+      background: var(--bg-l3);
+      color: var(--text-primary);
+    }
+
+    .btn-icon-dark {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+    .btn-icon-dark:hover { background: #27272A; }
+
+    .btn-icon-danger:hover {
+      background: var(--bg-l3);
+      color: var(--status-err);
+    }
+
+    .btn-danger-text {
+      background: var(--bg-l2);
+      color: var(--status-err);
+      padding: 9px 16px;
+    }
+    .btn-danger-text:hover { background: var(--bg-l3); }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Expiry Quick-Select Controls */
+    .field-block {
+      margin-top: 16px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-pill {
+      appearance: none;
+      border: none;
+      box-shadow: none;
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-micro), color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
+    }
+    .preset-pill:hover { background: var(--bg-l3); }
+    .preset-pill:active { transform: scale(0.98); }
+    .preset-pill.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .custom-expiry-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input.input-compact {
+      width: 96px;
+      flex: 0 0 96px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .expiry-preview {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Status Grid */
     .status-grid {
       display: grid;
       gap: 16px;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     }
 
     .card {
@@ -138,6 +252,16 @@
       padding: 24px;
       border: none;
       box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .card-label {
@@ -151,15 +275,31 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.015em;
     }
 
-    .card-sub {
+    .card-detail {
       margin-top: 8px;
       font-size: 12px;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .card-sub {
+      margin-top: 6px;
+      font-size: 12px;
       color: var(--text-muted);
+      word-break: break-word;
+    }
+
+    .card-err {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--status-err);
+      word-break: break-word;
     }
 
     .dot {
@@ -173,6 +313,47 @@
     .dot-warn { background: var(--status-warn); }
     .dot-err { background: var(--status-err); }
 
+    /* Progress Bars */
+    .progress-track {
+      height: 5px;
+      width: 100%;
+      border-radius: 9999px;
+      background: var(--bg-l3);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: var(--text-primary);
+      transition: width 180ms var(--ease-overlay);
+    }
+    .progress-fill.warn { background: var(--status-warn); }
+    .progress-fill.err { background: var(--status-err); }
+
+    .quota-mini-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quota-mini-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .quota-mini-pct {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+
+    /* Interactive Model Pills (Icon-only morph, zero width shift) */
     .catalog-pills {
       margin-top: 14px;
       display: flex;
@@ -181,15 +362,125 @@
     }
 
     .pill {
+      appearance: none;
+      border: none;
+      box-shadow: none;
       border-radius: 9999px;
       background: var(--bg-l2);
-      padding: 5px 12px;
+      padding: 6px 12px 6px 14px;
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 500;
       color: var(--text-primary);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro);
+    }
+    .pill:hover { background: var(--bg-l3); }
+    .pill:active { transform: scale(0.98); }
+
+    .pill-suffix {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .pill-suffix.fast { color: var(--status-warn); }
+
+    .pill-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      transition: color 140ms var(--ease-micro);
+    }
+    .pill:hover .pill-icon { color: var(--text-primary); }
+    .pill.copied .pill-icon { color: var(--status-ok); }
+
+    /* Analytics Card */
+    .analytics-summary {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
     }
 
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .kpi-val {
+      margin-top: 6px;
+      font-size: 22px;
+      line-height: 1.1;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .kpi-val.warn { color: var(--status-warn); }
+    .kpi-val.err { color: var(--status-err); }
+
+    .model-bars {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .model-bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .model-bar-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .model-bar-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .model-bar-stats strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .traffic-chips {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip-static {
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* Section Header & Filter Controls */
     .section-head {
       display: flex;
       flex-wrap: wrap;
@@ -206,6 +497,64 @@
       letter-spacing: -0.01em;
     }
 
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-l2);
+      padding: 3px;
+      border-radius: 9999px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 9999px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-l0);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .select {
+      appearance: none;
+      border: none;
+      box-shadow: none;
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      color: var(--text-primary);
+      padding: 6px 28px 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%), linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      transition: background-color 140ms var(--ease-micro);
+    }
+    .select:hover { background-color: var(--bg-l3); }
+
+    /* Frameless Tables */
     .table-wrap { width: 100%; overflow-x: auto; }
 
     table {
@@ -231,7 +580,7 @@
     tbody tr:hover { background: var(--bg-l1); }
 
     tbody td {
-      padding: 12px 10px;
+      padding: 11px 10px;
       font-size: 13px;
       vertical-align: middle;
       white-space: nowrap;
@@ -244,17 +593,30 @@
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
     }
     .status-ok { color: var(--status-ok); }
+    .status-warn { color: var(--status-warn); }
     .status-err { color: var(--status-err); }
     .text-muted { color: var(--text-muted); font-size: 12px; }
     .text-sec { color: var(--text-secondary); font-size: 12px; }
 
+    .media-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
     .empty-block {
       background: var(--bg-l1);
       border-radius: 16px;
-      padding: 36px 24px;
+      padding: 32px 24px;
       text-align: center;
       color: var(--text-secondary);
     }
@@ -279,7 +641,7 @@
 
     .modal {
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       background: var(--bg-l0);
       border-radius: 24px;
       padding: 28px;
@@ -352,7 +714,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
 
     .secret-val {
@@ -360,6 +722,8 @@
       font-size: 12px;
       color: var(--text-primary);
       word-break: break-all;
+      min-width: 0;
+      flex: 1;
     }
 
     .form-err {
@@ -395,17 +759,38 @@
         <span class="role-badge">管理后台</span>
       </div>
       <div class="actions">
-        <button id="syncBtn" class="btn btn-secondary" type="button">手动同步目录</button>
-        <button id="newKeyBtn" class="btn btn-primary" type="button">新建虚拟 Key</button>
-        <button id="logoutBtn" class="btn btn-secondary" type="button">退出</button>
+        <button id="syncBtn" class="btn btn-secondary" type="button" title="从上游刷新模型列表">
+          <span id="syncBtnIcon" class="icon"></span>
+          <span id="syncBtnLabel">刷新模型列表</span>
+        </button>
+        <button id="newKeyBtn" class="btn btn-primary" type="button">
+          <span id="newKeyBtnIcon" class="icon"></span>
+          <span>新建虚拟 Key</span>
+        </button>
+        <button id="logoutBtn" class="btn btn-icon" type="button" title="退出登录" aria-label="退出登录"></button>
       </div>
     </header>
 
-    <section id="statusGrid" class="status-grid hidden" aria-label="系统状态"></section>
+    <section id="statusGrid" class="status-grid hidden" aria-label="系统与上游状态"></section>
 
-    <section id="catalogCard" class="card hidden" aria-label="当前展示目录">
-      <div class="card-label" id="catalogMeta">官方展示目录</div>
+    <section id="catalogCard" class="card hidden" aria-label="当前对外模型列表">
+      <div class="card-head">
+        <span class="card-label" id="catalogMeta">当前对外模型列表</span>
+      </div>
+      <div id="catalogErr" class="card-err hidden"></div>
       <div id="catalogPills" class="catalog-pills"></div>
+    </section>
+
+    <section id="analyticsCard" class="card hidden" aria-label="全池用量与模型占比">
+      <div class="card-head">
+        <h2 class="section-title">全池用量与模型占比</h2>
+        <div class="segmented" role="tablist" aria-label="统计时间窗口">
+          <button class="seg-btn active" type="button" data-range="today">今日</button>
+          <button class="seg-btn" type="button" data-range="7d">近 7 天</button>
+          <button class="seg-btn" type="button" data-range="all">全部</button>
+        </div>
+      </div>
+      <div id="analyticsBody"></div>
     </section>
 
     <section id="keysSection" class="hidden" aria-label="虚拟 Key 管理">
@@ -414,6 +799,23 @@
         <span id="keysCount" class="text-muted tabular"></span>
       </div>
       <div id="keysContainer"></div>
+    </section>
+
+    <section id="logsSection" class="hidden" aria-label="全池最近调用流水">
+      <div class="section-head">
+        <h2 class="section-title">全池最近调用流水</h2>
+        <div class="filter-bar">
+          <div class="segmented" role="tablist" aria-label="状态筛选">
+            <button class="seg-btn active" type="button" data-log-err="false">全部</button>
+            <button class="seg-btn" type="button" data-log-err="true">仅异常</button>
+          </div>
+          <select id="logKeyFilter" class="select" aria-label="按 Key 筛选">
+            <option value="">全部 Key</option>
+          </select>
+          <button id="refreshLogsBtn" class="btn btn-icon" type="button" title="刷新流水" aria-label="刷新流水"></button>
+        </div>
+      </div>
+      <div id="adminLogsContainer"></div>
     </section>
   </main>
 
@@ -436,12 +838,31 @@
   <div id="createBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="createTitle">
     <div class="modal">
       <div class="modal-head">
-        <h2 id="createTitle" class="modal-title">新建朋友虚拟 Key</h2>
-        <button id="createCloseBtn" class="btn btn-secondary btn-sm" type="button">关闭</button>
+        <h2 id="createTitle" class="modal-title">新建虚拟 Key</h2>
+        <button id="createCloseBtn" class="btn btn-icon" type="button" title="关闭" aria-label="关闭"></button>
       </div>
 
       <form id="createForm" style="margin-top: 18px;">
-        <input id="createNameInput" class="input" type="text" placeholder="备注名，例如：朋友A-GrokCLI" required>
+        <input id="createNameInput" class="input" type="text" placeholder="备注名，例如：client-grok-cli" required>
+        <div class="field-block">
+          <div class="field-label">有效期</div>
+          <div id="createExpiryPresets" class="preset-pills">
+            <button class="preset-pill active" type="button" data-preset="0">永不过期</button>
+            <button class="preset-pill" type="button" data-preset="7d">7 天</button>
+            <button class="preset-pill" type="button" data-preset="30d">30 天</button>
+            <button class="preset-pill" type="button" data-preset="3m">3 个月</button>
+            <button class="preset-pill" type="button" data-preset="12m">1 年</button>
+            <button class="preset-pill" type="button" data-preset="custom">自定义</button>
+          </div>
+          <div id="createCustomRow" class="custom-expiry-row hidden">
+            <input id="createCustomNum" class="input input-compact" type="number" min="1" max="3650" value="14">
+            <div class="segmented" id="createCustomUnit">
+              <button class="seg-btn active" type="button" data-unit="d">天</button>
+              <button class="seg-btn" type="button" data-unit="m">月</button>
+            </div>
+          </div>
+          <div id="createExpiryPreview" class="expiry-preview tabular">永不过期</div>
+        </div>
         <div id="createError" class="form-err"></div>
         <div class="modal-footer">
           <button id="createSubmitBtn" class="btn btn-primary" type="submit">立即创建</button>
@@ -449,19 +870,19 @@
       </form>
 
       <div id="createdResult" class="hidden" style="margin-top: 16px;">
-        <p class="modal-desc" style="color: var(--status-warn); font-weight: 500;">明文 Key 仅显示这一次，请立即复制发送给朋友。</p>
+        <p class="modal-desc" style="color: var(--status-warn); font-weight: 500;">明文 Key 仅显示这一次，请立即复制保存。</p>
         <div class="secret-field">
           <div class="secret-label">虚拟 API Key</div>
           <div class="secret-row">
             <span id="createdRawKey" class="secret-val"></span>
-            <button id="copyRawKeyBtn" class="btn btn-secondary btn-sm" type="button">复制</button>
+            <button id="copyRawKeyBtn" class="btn btn-icon" type="button" title="复制 Key" aria-label="复制 Key"></button>
           </div>
         </div>
         <div class="secret-field">
           <div class="secret-label">免输登录看板链接（含 #key，不经服务端日志）</div>
           <div class="secret-row">
             <span id="createdShareUrl" class="secret-val"></span>
-            <button id="copyShareUrlBtn" class="btn btn-primary btn-sm" type="button">复制链接</button>
+            <button id="copyShareUrlBtn" class="btn btn-icon-dark" type="button" title="复制链接" aria-label="复制链接"></button>
           </div>
         </div>
         <div class="modal-footer">
@@ -471,10 +892,70 @@
     </div>
   </div>
 
+  <!-- Edit Key Expiry Modal -->
+  <div id="expiryBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="expiryTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="expiryTitle" class="modal-title">调整 Key 有效期</h2>
+        <button id="expiryCloseBtn" class="btn btn-icon" type="button" title="关闭" aria-label="关闭"></button>
+      </div>
+      <p id="expiryKeyDesc" class="modal-desc"></p>
+      <form id="expiryForm">
+        <div class="field-block">
+          <div class="field-label">从现在起设定新有效期</div>
+          <div id="editExpiryPresets" class="preset-pills">
+            <button class="preset-pill active" type="button" data-preset="0">永不过期</button>
+            <button class="preset-pill" type="button" data-preset="7d">7 天</button>
+            <button class="preset-pill" type="button" data-preset="30d">30 天</button>
+            <button class="preset-pill" type="button" data-preset="3m">3 个月</button>
+            <button class="preset-pill" type="button" data-preset="12m">1 年</button>
+            <button class="preset-pill" type="button" data-preset="custom">自定义</button>
+          </div>
+          <div id="editCustomRow" class="custom-expiry-row hidden">
+            <input id="editCustomNum" class="input input-compact" type="number" min="1" max="3650" value="30">
+            <div class="segmented" id="editCustomUnit">
+              <button class="seg-btn active" type="button" data-unit="d">天</button>
+              <button class="seg-btn" type="button" data-unit="m">月</button>
+            </div>
+          </div>
+          <div id="editExpiryPreview" class="expiry-preview tabular">永不过期</div>
+        </div>
+        <div id="expiryError" class="form-err"></div>
+        <div class="modal-footer">
+          <button id="expiryCancelBtn" class="btn btn-secondary" type="button">取消</button>
+          <button id="expirySaveBtn" class="btn btn-primary" type="submit">保存有效期</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Key Confirmation Modal -->
+  <div id="deleteBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="deleteTitle" class="modal-title">永久删除虚拟 Key？</h2>
+        <button id="deleteCloseBtn" class="btn btn-icon" type="button" title="关闭" aria-label="关闭"></button>
+      </div>
+      <p id="deleteDesc" class="modal-desc"></p>
+      <p class="modal-desc">删除会立即失效并同步清除该 Key 的调用流水且不可恢复；如需保留统计数据，请使用「吊销」。</p>
+      <div id="deleteError" class="form-err"></div>
+      <div class="modal-footer">
+        <button id="deleteCancelBtn" class="btn btn-secondary" type="button">取消</button>
+        <button id="deleteConfirmBtn" class="btn btn-danger-text" type="button">确认永久删除</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const SESSION_KEY = 'grok_admin_token';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
       let adminToken = sessionStorage.getItem(SESSION_KEY) || '';
+      let activeRange = 'today';
+      let logErrorsOnly = false;
+      let logKeyID = '';
+      let cachedKeys = [];
+
       const $ = (id) => document.getElementById(id);
 
       function el(tag, className, text) {
@@ -484,24 +965,74 @@
         return node;
       }
 
-      function formatTokens(n) {
-        const v = Number(n) || 0;
-        if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + 'M';
-        if (v >= 1_000) return (v / 1_000).toFixed(1) + 'k';
-        return String(v);
+      const ICON_PATHS = {
+        copy: [
+          ['rect', { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' }],
+          ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+        ],
+        check: [
+          ['polyline', { points: '20 6 9 17 4 12' }],
+        ],
+        refresh: [
+          ['path', { d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }],
+          ['path', { d: 'M3 3v5h5' }],
+          ['path', { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }],
+          ['path', { d: 'M16 16h5v5' }],
+        ],
+        plus: [
+          ['line', { x1: '12', y1: '5', x2: '12', y2: '19' }],
+          ['line', { x1: '5', y1: '12', x2: '19', y2: '12' }],
+        ],
+        logout: [
+          ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }],
+          ['polyline', { points: '16 17 21 12 16 7' }],
+          ['line', { x1: '21', y1: '12', x2: '9', y2: '12' }],
+        ],
+        unlock: [
+          ['rect', { x: '3', y: '11', width: '18', height: '11', rx: '2', ry: '2' }],
+          ['path', { d: 'M7 11V7a5 5 0 0 1 9.9-1' }],
+        ],
+        close: [
+          ['line', { x1: '18', y1: '6', x2: '6', y2: '18' }],
+          ['line', { x1: '6', y1: '6', x2: '18', y2: '18' }],
+        ],
+        clock: [
+          ['circle', { cx: '12', cy: '12', r: '9' }],
+          ['polyline', { points: '12 7 12 12 15 14' }],
+        ],
+        trash: [
+          ['polyline', { points: '3 6 5 6 21 6' }],
+          ['path', { d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' }],
+          ['path', { d: 'M10 11v6' }],
+          ['path', { d: 'M14 11v6' }],
+          ['path', { d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2' }],
+        ],
+      };
+
+      function makeIcon(name, extraClass) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', extraClass ? `icon ${extraClass}` : 'icon');
+        (ICON_PATHS[name] || []).forEach(([tag, attrs]) => {
+          const child = document.createElementNS(SVG_NS, tag);
+          Object.entries(attrs).forEach(([k, v]) => child.setAttribute(k, v));
+          svg.appendChild(child);
+        });
+        return svg;
       }
 
-      function formatTime(unixSec) {
-        if (!unixSec) return '从未';
-        const d = new Date(unixSec * 1000);
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        const hh = String(d.getHours()).padStart(2, '0');
-        const mi = String(d.getMinutes()).padStart(2, '0');
-        return `${mm}-${dd} ${hh}:${mi}`;
+      function setIconSlot(slot, name, extraClass) {
+        slot.textContent = '';
+        slot.appendChild(makeIcon(name, extraClass));
       }
 
-      async function copyWithMorph(btn, text, label) {
+      async function writeClipboard(text) {
         try {
           await navigator.clipboard.writeText(text);
         } catch {
@@ -514,9 +1045,61 @@
           document.execCommand('copy');
           document.body.removeChild(ta);
         }
-        const orig = btn.textContent;
-        btn.textContent = label || '已复制 ✓';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
+      }
+
+      async function copyWithIconFeedback(iconSlot, text, hostEl) {
+        await writeClipboard(text);
+        if (hostEl) hostEl.classList.add('copied');
+        setIconSlot(iconSlot, 'check', 'icon-ok');
+        clearTimeout(iconSlot._copyTimer);
+        iconSlot._copyTimer = setTimeout(() => {
+          if (hostEl) hostEl.classList.remove('copied');
+          setIconSlot(iconSlot, 'copy');
+        }, 1200);
+      }
+
+      function flashIcon(slot, origIcon, doneIcon) {
+        setIconSlot(slot, doneIcon, 'icon-ok');
+        clearTimeout(slot._flashTimer);
+        slot._flashTimer = setTimeout(() => setIconSlot(slot, origIcon), 1200);
+      }
+
+      function formatTokens(n) {
+        const v = Number(n) || 0;
+        if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + 'M';
+        if (v >= 1_000) return (v / 1_000).toFixed(1) + 'k';
+        return String(v);
+      }
+
+      function formatPercent(rate) {
+        return ((Number(rate) || 0) * 100).toFixed(1) + '%';
+      }
+
+      function formatTime(unixSec) {
+        if (!unixSec) return '从未';
+        const d = new Date(unixSec * 1000);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}-${dd} ${hh}:${mi}`;
+      }
+
+      function formatLogTime(unixSec) {
+        if (!unixSec) return '—';
+        const d = new Date(unixSec * 1000);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${mm}-${dd} ${hh}:${mi}:${ss}`;
+      }
+
+      function formatLatency(ms) {
+        const v = Number(ms) || 0;
+        if (v >= 1000) return (v / 1000).toFixed(2) + 's';
+        return v + 'ms';
       }
 
       async function adminFetch(path, opts = {}) {
@@ -554,54 +1137,366 @@
         grid.textContent = '';
 
         const up = data.upstream || {};
+
+        // 1. Upstream CLIProxyAPI card (with exact target URL + probe latency)
         const c1 = el('article', 'card');
-        c1.appendChild(el('div', 'card-label', '上游 CLIProxyAPI'));
-        const v1 = el('div', 'card-val');
+        const c1Top = el('div');
+        c1Top.appendChild(el('div', 'card-label', '上游 CLIProxyAPI'));
+        const v1 = el('div', 'card-val tabular');
         v1.appendChild(el('span', 'dot ' + (up.cliproxy_reachable ? 'dot-ok' : 'dot-err')));
-        v1.appendChild(el('span', '', up.cliproxy_reachable ? '在线连通' : '不可达'));
-        c1.appendChild(v1);
-        c1.appendChild(el('div', 'card-sub', up.error ? up.error : (up.mgmt_configured ? 'Management API 已配置' : '未配置 Management Secret（降级模式）')));
+        v1.appendChild(el('span', '', up.cliproxy_reachable ? `在线 (${up.probe_latency_ms || 0}ms)` : '不可达'));
+        c1Top.appendChild(v1);
+        if (up.cliproxy_base_url) {
+          c1Top.appendChild(el('div', 'card-detail mono', up.cliproxy_base_url));
+        }
+        c1.appendChild(c1Top);
+        const modeBits = [
+          up.mgmt_configured ? 'Management' : '降级模式',
+          up.api_key_configured ? '内部 Key 已配' : '无内部 Key',
+        ];
+        c1.appendChild(el('div', 'card-sub', modeBits.join(' · ')));
+        if (up.error) c1.appendChild(el('div', 'card-err', up.error));
         grid.appendChild(c1);
 
+        // 2. xAI OAuth account card (full admin visibility: email + auth_index + status)
         const c2 = el('article', 'card');
-        c2.appendChild(el('div', 'card-label', 'xAI OAuth 凭证'));
+        const c2Top = el('div');
+        c2Top.appendChild(el('div', 'card-label', 'xAI OAuth 绑定账号'));
         const v2 = el('div', 'card-val');
         const authOk = up.xai_auth_found && up.xai_auth_status === 'active';
-        v2.appendChild(el('span', 'dot ' + (authOk ? 'dot-ok' : 'dot-warn')));
-        v2.appendChild(el('span', '', up.xai_auth_found ? (up.xai_auth_status || 'active') : '未发现'));
-        c2.appendChild(v2);
-        const expText = up.xai_auth_expires_at ? `过期时间：${formatTime(up.xai_auth_expires_at)}` : '账号信息已脱敏';
-        c2.appendChild(el('div', 'card-sub tabular', expText));
+        v2.appendChild(el('span', 'dot ' + (authOk ? 'dot-ok' : (up.mgmt_configured ? 'dot-err' : 'dot-warn'))));
+        v2.appendChild(el('span', '', up.xai_auth_found ? (up.xai_auth_status || 'active') : (up.mgmt_configured ? '未找到凭证' : '未启用 Management')));
+        c2Top.appendChild(v2);
+        if (up.xai_auth_email) {
+          c2Top.appendChild(el('div', 'card-detail', up.xai_auth_email));
+        }
+        c2.appendChild(c2Top);
+        const authSub = [];
+        if (up.xai_auth_index) authSub.push(`index: ${up.xai_auth_index}`);
+        if (up.xai_auth_expires_at) authSub.push(`过期: ${formatTime(up.xai_auth_expires_at)}`);
+        c2.appendChild(el('div', 'card-sub mono tabular', authSub.join(' · ') || '配置 CLIPROXY_MGMT_SECRET 后自动识别'));
         grid.appendChild(c2);
 
-        const lim = data.limiter || {};
+        // 3. Upstream Quota Windows card (with Admin Force Refresh button)
+        const q = data.quota || {};
         const c3 = el('article', 'card');
-        c3.appendChild(el('div', 'card-label', '配额防刷状态机'));
-        const v3 = el('div', 'card-val tabular');
-        v3.appendChild(el('span', 'dot ' + (lim.locked ? 'dot-warn' : 'dot-ok')));
-        v3.appendChild(el('span', '', lim.locked ? `冷却中 (${lim.retry_after_sec}s)` : `剩余 ${lim.tokens ?? 2} 令牌`));
-        c3.appendChild(v3);
-        c3.appendChild(el('div', 'card-sub tabular', `惩罚等级 L${lim.penalty_level || 0} · 丢弃日志 ${data.dropped_logs || 0}`));
+        const c3Top = el('div');
+        const c3Head = el('div', 'card-head');
+        c3Head.appendChild(el('span', 'card-label', '账号池配额窗口'));
+        const forceQuotaBtn = el('button', 'btn btn-icon');
+        forceQuotaBtn.type = 'button';
+        forceQuotaBtn.title = '强制拉取最新配额（绕过防刷冷却）';
+        forceQuotaBtn.setAttribute('aria-label', '强制拉取最新配额');
+        setIconSlot(forceQuotaBtn, 'refresh');
+        forceQuotaBtn.addEventListener('click', async () => {
+          forceQuotaBtn.disabled = true;
+          try {
+            const resp = await adminFetch('/api/admin/quota/refresh', { method: 'POST' });
+            if (resp.ok) flashIcon(forceQuotaBtn, 'refresh', 'check');
+            await loadStatus();
+          } finally {
+            forceQuotaBtn.disabled = false;
+          }
+        });
+        c3Head.appendChild(forceQuotaBtn);
+        c3Top.appendChild(c3Head);
+
+        const windows = q.windows || [];
+        if (windows.length > 0) {
+          const list = el('div', 'quota-mini-list');
+          windows.forEach((w) => {
+            const item = el('div');
+            const pct = Math.max(0, Math.min(100, Number(w.used_percent) || 0));
+            const row = el('div', 'quota-mini-row');
+            row.appendChild(el('span', 'quota-mini-pct tabular', pct.toFixed(1) + '%'));
+            row.appendChild(el('span', 'text-muted tabular', `${formatTime(w.resets_at)} 重置`));
+            item.appendChild(row);
+            const track = el('div', 'progress-track');
+            const fill = el('div', 'progress-fill');
+            if (pct >= 95) fill.classList.add('err');
+            else if (pct >= 80) fill.classList.add('warn');
+            fill.style.width = `${pct}%`;
+            track.appendChild(fill);
+            item.appendChild(track);
+            list.appendChild(item);
+          });
+          c3Top.appendChild(list);
+        } else {
+          const emptyVal = el('div', 'card-val');
+          emptyVal.appendChild(el('span', 'dot dot-warn'));
+          emptyVal.appendChild(el('span', '', '暂无配额数据'));
+          c3Top.appendChild(emptyVal);
+        }
+        c3.appendChild(c3Top);
+        c3.appendChild(el('div', 'card-sub tabular', q.fetched_at ? `上次拉取：${formatTime(q.fetched_at)}` : '点击右上角图标可立即强制拉取'));
+        if (q.upstream_error) c3.appendChild(el('div', 'card-err', q.upstream_error));
         grid.appendChild(c3);
+
+        // 4. Anti-abuse Limiter card (with Admin Reset Cooldown button)
+        const lim = data.limiter || {};
+        const c4 = el('article', 'card');
+        const c4Top = el('div');
+        const c4Head = el('div', 'card-head');
+        c4Head.appendChild(el('span', 'card-label', '防刷状态机'));
+        if (lim.locked || (lim.penalty_level || 0) > 0 || (lim.tokens ?? 2) < 2) {
+          const resetBtn = el('button', 'btn btn-icon');
+          resetBtn.type = 'button';
+          resetBtn.title = '解除冷却并重置令牌';
+          resetBtn.setAttribute('aria-label', '解除冷却并重置令牌');
+          setIconSlot(resetBtn, 'unlock');
+          resetBtn.addEventListener('click', async () => {
+            resetBtn.disabled = true;
+            try {
+              const resp = await adminFetch('/api/admin/limiter/reset', { method: 'POST' });
+              if (resp.ok) await loadStatus();
+            } finally {
+              resetBtn.disabled = false;
+            }
+          });
+          c4Head.appendChild(resetBtn);
+        }
+        c4Top.appendChild(c4Head);
+
+        const v4 = el('div', 'card-val tabular');
+        v4.appendChild(el('span', 'dot ' + (lim.locked ? 'dot-warn' : 'dot-ok')));
+        v4.appendChild(el('span', '', lim.locked ? `冷却中 (${lim.retry_after_sec}s)` : `剩余 ${lim.tokens ?? 2} 令牌`));
+        c4Top.appendChild(v4);
+        c4.appendChild(c4Top);
+        c4.appendChild(el('div', 'card-sub tabular', `惩罚等级 L${lim.penalty_level || 0} · 丢弃日志 ${data.dropped_logs || 0}`));
+        if (lim.last_error) c4.appendChild(el('div', 'card-err', lim.last_error));
+        grid.appendChild(c4);
 
         grid.classList.remove('hidden');
 
+        // Model catalog card
         const cat = data.catalog || {};
         const pills = $('catalogPills');
         pills.textContent = '';
         const srcLabel = cat.source === 'official' ? '官方主源' : (cat.source === 'fallback' ? '直通兜底' : '空');
-        $('catalogMeta').textContent = `当前展示目录 · 来源：${srcLabel} · 上次同步：${formatTime(cat.last_synced)}`;
+        $('catalogMeta').textContent = `当前对外模型列表（${(cat.models || []).length}） · 来源：${srcLabel} · 上次刷新：${formatTime(cat.last_synced)}`;
+        if (cat.last_error) {
+          $('catalogErr').textContent = `最近同步告警：${cat.last_error}`;
+          $('catalogErr').classList.remove('hidden');
+        } else {
+          $('catalogErr').classList.add('hidden');
+        }
+
         (cat.models || []).forEach((m) => {
-          const text = m.description ? `${m.id} (${m.description})` : m.id;
-          pills.appendChild(el('span', 'pill', text));
+          const pill = el('button', 'pill');
+          pill.type = 'button';
+          pill.title = `复制模型 ID：${m.id}`;
+          pill.appendChild(el('span', '', m.id));
+          if (m.description) {
+            const isFast = /2x|fast/i.test(m.description);
+            pill.appendChild(el('span', isFast ? 'pill-suffix fast' : 'pill-suffix', m.description));
+          }
+          const iconSlot = el('span', 'pill-icon');
+          setIconSlot(iconSlot, 'copy');
+          pill.appendChild(iconSlot);
+          pill.addEventListener('click', () => copyWithIconFeedback(iconSlot, m.id, pill));
+          pills.appendChild(pill);
         });
         if (!cat.models || cat.models.length === 0) {
-          pills.appendChild(el('span', 'text-muted', '暂无模型，请点击右上角手动同步。'));
+          pills.appendChild(el('span', 'text-muted', '暂无模型，请点击右上角「刷新模型列表」。'));
         }
         $('catalogCard').classList.remove('hidden');
       }
 
+      function renderAnalytics(payload) {
+        const card = $('analyticsCard');
+        const body = $('analyticsBody');
+        body.textContent = '';
+        card.classList.remove('hidden');
+
+        const ana = payload.analytics || {};
+        const sum = ana.summary || {};
+
+        const summaryGrid = el('div', 'analytics-summary');
+        const kpis = [
+          ['总请求数', String(sum.requests || 0), ''],
+          ['总 Tokens', formatTokens(sum.total_tokens), ''],
+          ['缓存命中率', formatPercent(sum.cache_hit_rate), ''],
+          ['平均耗时', formatLatency(ana.avg_latency_ms), ''],
+          ['异常请求', String(ana.error_requests || 0), (ana.error_requests || 0) > 0 ? 'err' : ''],
+        ];
+        kpis.forEach(([lbl, val, cls]) => {
+          const box = el('div');
+          box.appendChild(el('div', 'kpi-label', lbl));
+          box.appendChild(el('div', cls ? `kpi-val tabular ${cls}` : 'kpi-val tabular', val));
+          summaryGrid.appendChild(box);
+        });
+        body.appendChild(summaryGrid);
+
+        const models = ana.models || [];
+        if (models.length === 0) {
+          const empty = el('div', 'card-sub', '该时间窗口内暂无请求记录。');
+          empty.style.marginTop = '20px';
+          body.appendChild(empty);
+          return;
+        }
+
+        const bars = el('div', 'model-bars');
+        const useTokenShare = (sum.total_tokens || 0) > 0;
+        models.forEach((m) => {
+          const row = el('div');
+          const top = el('div', 'model-bar-top');
+          top.appendChild(el('span', 'model-bar-name', m.model));
+
+          const stats = el('div', 'model-bar-stats tabular');
+          const s1 = el('span');
+          s1.appendChild(el('strong', '', `${m.requests} 次`));
+          s1.appendChild(document.createTextNode(` (${formatPercent(m.request_share)})`));
+          stats.appendChild(s1);
+
+          if ((m.total_tokens || 0) > 0) {
+            const s2 = el('span');
+            s2.appendChild(el('strong', '', formatTokens(m.total_tokens)));
+            s2.appendChild(document.createTextNode(` Tokens (${formatPercent(m.token_share)})`));
+            stats.appendChild(s2);
+          }
+
+          stats.appendChild(el('span', '', `均耗 ${formatLatency(m.avg_latency_ms)}`));
+          if ((m.error_requests || 0) > 0) {
+            const errSpan = el('span', 'status-err', `${m.error_requests} 异常`);
+            stats.appendChild(errSpan);
+          }
+          top.appendChild(stats);
+          row.appendChild(top);
+
+          const ratio = useTokenShare && (m.total_tokens || 0) > 0 ? (m.token_share || 0) : (m.request_share || 0);
+          const pct = Math.max(2, Math.min(100, ratio * 100));
+          const track = el('div', 'progress-track');
+          const fill = el('div', 'progress-fill');
+          fill.style.width = `${pct.toFixed(1)}%`;
+          track.appendChild(fill);
+          row.appendChild(track);
+
+          bars.appendChild(row);
+        });
+        body.appendChild(bars);
+
+        const traffic = ana.traffic_types || [];
+        if (traffic.length > 0) {
+          const chips = el('div', 'traffic-chips');
+          const laneNames = { inference: '文本推理', media: '语音/多媒体', websocket: 'WebSocket' };
+          traffic.forEach((t) => {
+            const name = laneNames[t.traffic_type] || t.traffic_type;
+            chips.appendChild(el('span', 'chip-static tabular', `${name} ${t.requests} 次 (${formatPercent(t.share)})`));
+          });
+          body.appendChild(chips);
+        }
+      }
+
+      function syncKeyFilterOptions(keys) {
+        const sel = $('logKeyFilter');
+        const prev = sel.value;
+        sel.textContent = '';
+        const allOpt = el('option', '', '全部 Key');
+        allOpt.value = '';
+        sel.appendChild(allOpt);
+        keys.forEach((k) => {
+          const opt = el('option', '', `${k.name} (${k.key_prefix})`);
+          opt.value = String(k.id);
+          sel.appendChild(opt);
+        });
+        sel.value = prev;
+      }
+
+      function formatFullDateTime(unixSec) {
+        if (!unixSec) return '永不过期';
+        const d = new Date(unixSec * 1000);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+      }
+
+      function computeExpiryUnix(preset, customNum, customUnit) {
+        if (preset === '0') return 0;
+        const d = new Date();
+        let amount = 0;
+        let unit = 'd';
+        if (preset === 'custom') {
+          amount = Math.max(1, parseInt(customNum, 10) || 1);
+          unit = customUnit || 'd';
+        } else {
+          unit = preset.slice(-1);
+          amount = parseInt(preset.slice(0, -1), 10) || 1;
+        }
+        if (unit === 'm') {
+          d.setMonth(d.getMonth() + amount);
+        } else {
+          d.setDate(d.getDate() + amount);
+        }
+        return Math.floor(d.getTime() / 1000);
+      }
+
+      function createExpiryPicker(presetsId, customRowId, customNumId, customUnitId, previewId) {
+        let preset = '0';
+        let unit = 'd';
+        const presetsEl = $(presetsId);
+        const customRow = $(customRowId);
+        const customNum = $(customNumId);
+        const customUnit = $(customUnitId);
+        const preview = $(previewId);
+
+        function update() {
+          customRow.classList.toggle('hidden', preset !== 'custom');
+          const unix = computeExpiryUnix(preset, customNum.value, unit);
+          preview.textContent = unix === 0 ? '永不过期' : `有效期至：${formatFullDateTime(unix)}`;
+        }
+
+        presetsEl.querySelectorAll('[data-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            presetsEl.querySelectorAll('[data-preset]').forEach((x) => x.classList.remove('active'));
+            btn.classList.add('active');
+            preset = btn.dataset.preset;
+            update();
+          });
+        });
+
+        customUnit.querySelectorAll('[data-unit]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            customUnit.querySelectorAll('[data-unit]').forEach((x) => x.classList.remove('active'));
+            btn.classList.add('active');
+            unit = btn.dataset.unit;
+            update();
+          });
+        });
+
+        customNum.addEventListener('input', update);
+
+        return {
+          reset() {
+            preset = '0';
+            unit = 'd';
+            presetsEl.querySelectorAll('[data-preset]').forEach((x) => x.classList.toggle('active', x.dataset.preset === '0'));
+            customUnit.querySelectorAll('[data-unit]').forEach((x) => x.classList.toggle('active', x.dataset.unit === 'd'));
+            update();
+          },
+          getExpiresAt() {
+            return computeExpiryUnix(preset, customNum.value, unit);
+          },
+        };
+      }
+
+      function formatExpiryCell(expiresAt) {
+        if (!expiresAt) return { text: '永不过期', cls: 'text-muted' };
+        const now = Math.floor(Date.now() / 1000);
+        if (now >= expiresAt) {
+          return { text: `${formatTime(expiresAt)} (已过期)`, cls: 'status-warn' };
+        }
+        const remDays = Math.ceil((expiresAt - now) / 86400);
+        const cls = remDays <= 3 ? 'status-warn' : 'text-sec';
+        return { text: `${formatTime(expiresAt)} (剩 ${remDays} 天)`, cls };
+      }
+
       function renderKeys(keys) {
+        cachedKeys = keys;
+        syncKeyFilterOptions(keys);
+
         const section = $('keysSection');
         const container = $('keysContainer');
         container.textContent = '';
@@ -617,31 +1512,58 @@
         const table = el('table');
         const thead = el('thead');
         const htr = el('tr');
-        ['备注名', 'Key 前缀', '状态', '累计请求', '累计 Tokens', '最后活跃', '操作'].forEach((h) => {
+        ['备注名', 'Key 前缀', '状态', '有效期', '累计请求', '累计 Tokens', '最后活跃', '操作'].forEach((h) => {
           htr.appendChild(el('th', '', h));
         });
         thead.appendChild(htr);
         table.appendChild(thead);
 
+        const nowSec = Math.floor(Date.now() / 1000);
         const tbody = el('tbody');
         keys.forEach((k) => {
           const tr = el('tr');
           tr.appendChild(el('td', '', k.name));
           tr.appendChild(el('td', 'mono text-sec', k.key_prefix));
 
-          const stTd = el('td');
           const active = k.status === 'active';
-          const chip = el('span', 'status-chip ' + (active ? 'status-ok' : 'status-err'));
-          chip.appendChild(el('span', 'dot ' + (active ? 'dot-ok' : 'dot-err')));
-          chip.appendChild(el('span', '', active ? '正常' : '已吊销'));
+          const expired = active && k.expires_at > 0 && nowSec >= k.expires_at;
+          const stTd = el('td');
+          let stDot = 'dot-ok';
+          let stCls = 'status-ok';
+          let stText = '正常';
+          if (!active) {
+            stDot = 'dot-err';
+            stCls = 'status-err';
+            stText = '已吊销';
+          } else if (expired) {
+            stDot = 'dot-warn';
+            stCls = 'status-warn';
+            stText = '已过期';
+          }
+          const chip = el('span', 'status-chip ' + stCls);
+          chip.appendChild(el('span', 'dot ' + stDot));
+          chip.appendChild(el('span', '', stText));
           stTd.appendChild(chip);
           tr.appendChild(stTd);
+
+          const expInfo = formatExpiryCell(k.expires_at);
+          tr.appendChild(el('td', `${expInfo.cls} tabular`, expInfo.text));
 
           tr.appendChild(el('td', 'tabular', String(k.total_requests || 0)));
           tr.appendChild(el('td', 'tabular', formatTokens(k.total_tokens)));
           tr.appendChild(el('td', 'text-muted tabular', formatTime(k.last_used_at)));
 
           const opTd = el('td');
+          const opGroup = el('div', 'row-actions');
+
+          const expiryBtn = el('button', 'btn btn-icon');
+          expiryBtn.type = 'button';
+          expiryBtn.title = '调整有效期';
+          expiryBtn.setAttribute('aria-label', '调整有效期');
+          setIconSlot(expiryBtn, 'clock');
+          expiryBtn.addEventListener('click', () => openExpiryModal(k));
+          opGroup.appendChild(expiryBtn);
+
           const toggleBtn = el('button', 'btn btn-secondary btn-sm', active ? '吊销' : '恢复');
           toggleBtn.type = 'button';
           toggleBtn.addEventListener('click', async () => {
@@ -653,14 +1575,22 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: nextStatus }),
               });
-              if (resp.ok) {
-                await refreshAll();
-              }
+              if (resp.ok) await loadKeys();
             } finally {
               toggleBtn.disabled = false;
             }
           });
-          opTd.appendChild(toggleBtn);
+          opGroup.appendChild(toggleBtn);
+
+          const delBtn = el('button', 'btn btn-icon btn-icon-danger');
+          delBtn.type = 'button';
+          delBtn.title = '永久删除';
+          delBtn.setAttribute('aria-label', '永久删除');
+          setIconSlot(delBtn, 'trash');
+          delBtn.addEventListener('click', () => openDeleteModal(k));
+          opGroup.appendChild(delBtn);
+
+          opTd.appendChild(opGroup);
           tr.appendChild(opTd);
 
           tbody.appendChild(tr);
@@ -670,26 +1600,158 @@
         container.appendChild(wrap);
       }
 
+      function renderAdminLogs(logs) {
+        const section = $('logsSection');
+        const container = $('adminLogsContainer');
+        container.textContent = '';
+        section.classList.remove('hidden');
+
+        if (!logs || logs.length === 0) {
+          const msg = logErrorsOnly ? '当前筛选下没有异常调用记录。' : '暂无全池调用记录。';
+          container.appendChild(el('div', 'empty-block', msg));
+          return;
+        }
+
+        const wrap = el('div', 'table-wrap');
+        const table = el('table');
+        const thead = el('thead');
+        const htr = el('tr');
+        ['时间', 'Key 备注', '模型 / 端点', '输入 (缓存)', '输出 (推理)', '耗时', '状态码'].forEach((h) => {
+          htr.appendChild(el('th', '', h));
+        });
+        thead.appendChild(htr);
+        table.appendChild(thead);
+
+        const tbody = el('tbody');
+        logs.forEach((lg) => {
+          const tr = el('tr');
+          tr.appendChild(el('td', 'text-muted tabular', formatLogTime(lg.created_at)));
+
+          const keyTd = el('td');
+          keyTd.appendChild(el('div', '', lg.key_name));
+          keyTd.appendChild(el('div', 'text-muted mono', lg.key_prefix));
+          tr.appendChild(keyTd);
+
+          const modelTd = el('td');
+          const primaryLine = el('div');
+          primaryLine.appendChild(el('span', 'mono', lg.model || lg.endpoint));
+          if (lg.traffic_type === 'media') {
+            primaryLine.appendChild(el('span', 'text-muted', ' · 语音/多媒体'));
+          } else if (lg.traffic_type === 'websocket') {
+            primaryLine.appendChild(el('span', 'text-muted', ' · WebSocket'));
+          }
+          modelTd.appendChild(primaryLine);
+          if (lg.model) {
+            modelTd.appendChild(el('div', 'text-muted mono', lg.endpoint));
+          }
+          tr.appendChild(modelTd);
+
+          const totalTok = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0) + (lg.output_tokens || 0);
+          const isCompanion = lg.traffic_type === 'media' || lg.traffic_type === 'websocket' || totalTok === 0;
+          if (isCompanion) {
+            tr.appendChild(el('td', 'text-muted tabular', '—'));
+            tr.appendChild(el('td', 'text-muted tabular', '—'));
+          } else {
+            const totalIn = (lg.uncached_input_tokens || 0) + (lg.cached_input_tokens || 0);
+            const inTd = el('td', 'tabular');
+            inTd.appendChild(el('span', '', formatTokens(totalIn)));
+            if ((lg.cached_input_tokens || 0) > 0) {
+              inTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.cached_input_tokens)})`));
+            }
+            tr.appendChild(inTd);
+
+            const outTd = el('td', 'tabular');
+            outTd.appendChild(el('span', '', formatTokens(lg.output_tokens)));
+            if ((lg.reasoning_tokens || 0) > 0) {
+              outTd.appendChild(el('span', 'text-sec', ` (${formatTokens(lg.reasoning_tokens)})`));
+            }
+            tr.appendChild(outTd);
+          }
+
+          tr.appendChild(el('td', 'text-sec tabular', formatLatency(lg.latency_ms)));
+
+          const stTd = el('td');
+          const code = Number(lg.status_code) || 0;
+          const chip = el('span', 'status-chip tabular');
+          let dotCls = 'dot-ok';
+          let txtCls = 'status-ok';
+          if (code >= 500 || code === 0) {
+            dotCls = 'dot-err';
+            txtCls = 'status-err';
+          } else if (code >= 400) {
+            dotCls = 'dot-warn';
+            txtCls = 'status-warn';
+          }
+          chip.classList.add(txtCls);
+          chip.appendChild(el('span', 'dot ' + dotCls));
+          chip.appendChild(el('span', '', String(code)));
+          stTd.appendChild(chip);
+          tr.appendChild(stTd);
+
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+      }
+
+      async function loadStatus() {
+        const resp = await adminFetch('/api/admin/status');
+        if (resp.ok) renderStatus(await resp.json());
+      }
+
+      async function loadKeys() {
+        const resp = await adminFetch('/api/admin/keys');
+        if (resp.ok) {
+          const payload = await resp.json();
+          renderKeys(payload.keys || []);
+        }
+      }
+
+      async function loadAnalytics() {
+        const resp = await adminFetch(`/api/admin/analytics?range=${encodeURIComponent(activeRange)}`);
+        if (resp.ok) renderAnalytics(await resp.json());
+      }
+
+      async function loadLogs() {
+        const params = new URLSearchParams({ limit: '50' });
+        if (logErrorsOnly) params.set('errors_only', 'true');
+        if (logKeyID) params.set('key_id', logKeyID);
+        const resp = await adminFetch(`/api/admin/logs?${params.toString()}`);
+        if (resp.ok) {
+          const payload = await resp.json();
+          renderAdminLogs(payload.logs || []);
+        }
+      }
+
       async function refreshAll() {
         if (!adminToken) {
           showLogin('');
           return;
         }
         try {
-          const [stResp, keysResp] = await Promise.all([
-            adminFetch('/api/admin/status'),
-            adminFetch('/api/admin/keys'),
-          ]);
-          if (stResp.ok) renderStatus(await stResp.json());
-          if (keysResp.ok) {
-            const payload = await keysResp.json();
-            renderKeys(payload.keys || []);
-          }
+          await Promise.all([loadStatus(), loadKeys(), loadAnalytics(), loadLogs()]);
           hideLogin();
         } catch {
           // Handled inside adminFetch
         }
       }
+
+      // Mount static inline SVG icons
+      setIconSlot($('syncBtnIcon'), 'refresh');
+      setIconSlot($('newKeyBtnIcon'), 'plus');
+      setIconSlot($('logoutBtn'), 'logout');
+      setIconSlot($('refreshLogsBtn'), 'refresh');
+      setIconSlot($('createCloseBtn'), 'close');
+      setIconSlot($('copyRawKeyBtn'), 'copy');
+      setIconSlot($('copyShareUrlBtn'), 'copy');
+      setIconSlot($('expiryCloseBtn'), 'close');
+      setIconSlot($('deleteCloseBtn'), 'close');
+
+      const createPicker = createExpiryPicker('createExpiryPresets', 'createCustomRow', 'createCustomNum', 'createCustomUnit', 'createExpiryPreview');
+      const editPicker = createExpiryPicker('editExpiryPresets', 'editCustomRow', 'editCustomNum', 'editCustomUnit', 'editExpiryPreview');
+      let editingKey = null;
+      let deletingKey = null;
 
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -709,15 +1771,44 @@
       $('syncBtn').addEventListener('click', async () => {
         const btn = $('syncBtn');
         btn.disabled = true;
-        const orig = btn.textContent;
-        btn.textContent = '同步中...';
         try {
           const resp = await adminFetch('/api/admin/sync', { method: 'POST' });
-          btn.textContent = resp.ok ? '已同步 ✓' : '同步失败';
-          await refreshAll();
-          setTimeout(() => { btn.textContent = orig; }, 1200);
-        } catch {
-          btn.textContent = orig;
+          if (resp.ok) flashIcon($('syncBtnIcon'), 'refresh', 'check');
+          await loadStatus();
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.querySelectorAll('[data-range]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          document.querySelectorAll('[data-range]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          activeRange = b.dataset.range;
+          await loadAnalytics();
+        });
+      });
+
+      document.querySelectorAll('[data-log-err]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          document.querySelectorAll('[data-log-err]').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active');
+          logErrorsOnly = b.dataset.logErr === 'true';
+          await loadLogs();
+        });
+      });
+
+      $('logKeyFilter').addEventListener('change', async (e) => {
+        logKeyID = e.target.value;
+        await loadLogs();
+      });
+
+      $('refreshLogsBtn').addEventListener('click', async () => {
+        const btn = $('refreshLogsBtn');
+        btn.disabled = true;
+        try {
+          await Promise.all([loadLogs(), loadAnalytics()]);
+          flashIcon(btn, 'refresh', 'check');
         } finally {
           btn.disabled = false;
         }
@@ -726,14 +1817,42 @@
       function openCreateModal() {
         $('createNameInput').value = '';
         $('createError').textContent = '';
+        createPicker.reset();
         $('createForm').classList.remove('hidden');
         $('createdResult').classList.add('hidden');
+        setIconSlot($('copyRawKeyBtn'), 'copy');
+        setIconSlot($('copyShareUrlBtn'), 'copy');
         $('createBackdrop').classList.add('open');
         setTimeout(() => $('createNameInput').focus(), 60);
       }
 
       function closeCreateModal() {
         $('createBackdrop').classList.remove('open');
+      }
+
+      function openExpiryModal(key) {
+        editingKey = key;
+        $('expiryKeyDesc').textContent = `${key.name} (${key.key_prefix}) · 当前：${formatFullDateTime(key.expires_at)}`;
+        $('expiryError').textContent = '';
+        editPicker.reset();
+        $('expiryBackdrop').classList.add('open');
+      }
+
+      function closeExpiryModal() {
+        $('expiryBackdrop').classList.remove('open');
+        editingKey = null;
+      }
+
+      function openDeleteModal(key) {
+        deletingKey = key;
+        $('deleteDesc').textContent = `即将删除「${key.name}」(${key.key_prefix})。`;
+        $('deleteError').textContent = '';
+        $('deleteBackdrop').classList.add('open');
+      }
+
+      function closeDeleteModal() {
+        $('deleteBackdrop').classList.remove('open');
+        deletingKey = null;
       }
 
       $('newKeyBtn').addEventListener('click', openCreateModal);
@@ -743,17 +1862,30 @@
         if (e.target === $('createBackdrop')) closeCreateModal();
       });
 
+      $('expiryCloseBtn').addEventListener('click', closeExpiryModal);
+      $('expiryCancelBtn').addEventListener('click', closeExpiryModal);
+      $('expiryBackdrop').addEventListener('click', (e) => {
+        if (e.target === $('expiryBackdrop')) closeExpiryModal();
+      });
+
+      $('deleteCloseBtn').addEventListener('click', closeDeleteModal);
+      $('deleteCancelBtn').addEventListener('click', closeDeleteModal);
+      $('deleteBackdrop').addEventListener('click', (e) => {
+        if (e.target === $('deleteBackdrop')) closeDeleteModal();
+      });
+
       $('createForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = $('createNameInput').value.trim();
         if (!name) return;
+        const expiresAt = createPicker.getExpiresAt();
         $('createSubmitBtn').disabled = true;
         $('createError').textContent = '';
         try {
           const resp = await adminFetch('/api/admin/keys', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name }),
+            body: JSON.stringify({ name, expires_at: expiresAt }),
           });
           const data = await resp.json();
           if (!resp.ok) {
@@ -764,21 +1896,67 @@
           $('createdShareUrl').textContent = data.share_url;
           $('createForm').classList.add('hidden');
           $('createdResult').classList.remove('hidden');
-          await refreshAll();
+          await loadKeys();
         } finally {
           $('createSubmitBtn').disabled = false;
         }
       });
 
+      $('expiryForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!editingKey) return;
+        const expiresAt = editPicker.getExpiresAt();
+        $('expirySaveBtn').disabled = true;
+        $('expiryError').textContent = '';
+        try {
+          const resp = await adminFetch(`/api/admin/keys/${editingKey.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ expires_at: expiresAt }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            $('expiryError').textContent = data.error || '更新失败';
+            return;
+          }
+          closeExpiryModal();
+          await loadKeys();
+        } finally {
+          $('expirySaveBtn').disabled = false;
+        }
+      });
+
+      $('deleteConfirmBtn').addEventListener('click', async () => {
+        if (!deletingKey) return;
+        $('deleteConfirmBtn').disabled = true;
+        $('deleteError').textContent = '';
+        try {
+          const resp = await adminFetch(`/api/admin/keys/${deletingKey.id}`, { method: 'DELETE' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            $('deleteError').textContent = data.error || '删除失败';
+            return;
+          }
+          closeDeleteModal();
+          await Promise.all([loadKeys(), loadAnalytics(), loadLogs()]);
+        } finally {
+          $('deleteConfirmBtn').disabled = false;
+        }
+      });
+
       $('copyRawKeyBtn').addEventListener('click', () => {
-        copyWithMorph($('copyRawKeyBtn'), $('createdRawKey').textContent, '已复制 ✓');
+        copyWithIconFeedback($('copyRawKeyBtn'), $('createdRawKey').textContent);
       });
       $('copyShareUrlBtn').addEventListener('click', () => {
-        copyWithMorph($('copyShareUrlBtn'), $('createdShareUrl').textContent, '已复制 ✓');
+        copyWithIconFeedback($('copyShareUrlBtn'), $('createdShareUrl').textContent);
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeCreateModal();
+        if (e.key === 'Escape') {
+          closeCreateModal();
+          closeExpiryModal();
+          closeDeleteModal();
+        }
       });
 
       refreshAll();

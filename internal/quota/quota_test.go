@@ -158,10 +158,8 @@ func TestUpstreamClient_ManagementAuthFilesAndAPICall(t *testing.T) {
 	if !status.CLIProxyReachable || !status.XAIAuthFound || status.XAIAuthStatus != "active" {
 		t.Fatalf("unexpected status: %+v", status)
 	}
-	// Ensure email is never exposed on status struct JSON.
-	sb, _ := json.Marshal(status)
-	if strings.Contains(string(sb), "hidden@example.com") {
-		t.Fatalf("email leaked in UpstreamStatus: %s", string(sb))
+	if status.CLIProxyBaseURL != fakeCPA.URL || status.XAIAuthIndex != "xai-auth-idx-0001" || status.XAIAuthEmail != "hidden@example.com" {
+		t.Fatalf("expected admin diagnostics (url/index/email), got %+v", status)
 	}
 }
 
@@ -268,6 +266,24 @@ func TestLimiter_LooseThenTightEscalationUnlockReplenishAndSingleflight(t *testi
 	rFail := lim.Get(context.Background(), true)
 	if rFail.Locked || rFail.UpstreamError == "" || len(rFail.Windows) != 1 {
 		t.Fatalf("expected graceful degradation preserving cache, got %+v", rFail)
+	}
+
+	// Admin ForceRefresh bypasses active cooldown locks, and ResetCooldown clears lockout immediately.
+	failNext.Store(false)
+	_ = lim.Get(context.Background(), true)
+	_ = lim.Get(context.Background(), true)
+	lockedRes := lim.Get(context.Background(), true)
+	if !lockedRes.Locked {
+		t.Fatalf("expected limiter to be locked before admin ForceRefresh test: %+v", lockedRes)
+	}
+	beforeForce := fetchCount.Load()
+	forced := lim.ForceRefresh(context.Background())
+	if forced.Source != "live" || fetchCount.Load() != beforeForce+1 {
+		t.Fatalf("expected ForceRefresh to bypass lock, got %+v", forced)
+	}
+	lim.ResetCooldown()
+	if st := lim.State(); st.Locked || st.PenaltyLevel != 0 || st.Tokens != 2.0 {
+		t.Fatalf("expected ResetCooldown to clear lock & restore tokens, got %+v", st)
 	}
 }
 

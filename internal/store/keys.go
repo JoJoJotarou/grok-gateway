@@ -27,6 +27,7 @@ type APIKey struct {
 	Status     string `json:"status"`
 	CreatedAt  int64  `json:"created_at"`
 	LastUsedAt int64  `json:"last_used_at"`
+	ExpiresAt  int64  `json:"expires_at"` // 0 means never expires
 }
 
 // AdminKeySummary combines APIKey metadata with cumulative usage totals for /api/admin/keys.
@@ -38,7 +39,7 @@ type AdminKeySummary struct {
 
 func (s *Store) loadKeyCache(ctx context.Context) error {
 	rows, err := s.readerDB.QueryContext(ctx, `
-		SELECT id, name, key_prefix, key_hash, status, created_at, last_used_at
+		SELECT id, name, key_prefix, key_hash, status, created_at, last_used_at, expires_at
 		FROM api_keys
 	`)
 	if err != nil {
@@ -51,7 +52,7 @@ func (s *Store) loadKeyCache(ctx context.Context) error {
 	for rows.Next() {
 		var k APIKey
 		var hash string
-		if err := rows.Scan(&k.ID, &k.Name, &k.KeyPrefix, &hash, &k.Status, &k.CreatedAt, &k.LastUsedAt); err != nil {
+		if err := rows.Scan(&k.ID, &k.Name, &k.KeyPrefix, &hash, &k.Status, &k.CreatedAt, &k.LastUsedAt, &k.ExpiresAt); err != nil {
 			return fmt.Errorf("scan api_key: %w", err)
 		}
 		byHash[hash] = k
@@ -68,12 +69,21 @@ func (s *Store) loadKeyCache(ctx context.Context) error {
 	return nil
 }
 
-// CreateKey generates a cryptographically random virtual API key, stores only its SHA-256 hash,
-// updates the in-memory hot cache, and returns the one-time raw key alongside stored metadata.
+// CreateKey creates a permanent (non-expiring) virtual API key.
 func (s *Store) CreateKey(ctx context.Context, name string) (string, APIKey, error) {
+	return s.CreateKeyWithExpiry(ctx, name, 0)
+}
+
+// CreateKeyWithExpiry generates a cryptographically random virtual API key with an optional
+// Unix expiration timestamp (0 = never expires), stores only its SHA-256 hash, updates the hot cache,
+// and returns the one-time raw key alongside stored metadata.
+func (s *Store) CreateKeyWithExpiry(ctx context.Context, name string, expiresAt int64) (string, APIKey, error) {
 	trimmedName := strings.TrimSpace(name)
 	if trimmedName == "" {
 		return "", APIKey{}, errors.New("key name is required")
+	}
+	if expiresAt < 0 {
+		return "", APIKey{}, errors.New("expires_at cannot be negative")
 	}
 
 	rawKey, err := generateRawKey()
@@ -85,9 +95,9 @@ func (s *Store) CreateKey(ctx context.Context, name string) (string, APIKey, err
 	now := time.Now().Unix()
 
 	res, err := s.writerDB.ExecContext(ctx, `
-		INSERT INTO api_keys (name, key_prefix, key_hash, status, created_at, last_used_at)
-		VALUES (?, ?, ?, ?, ?, 0)
-	`, trimmedName, keyPrefix, keyHash, KeyStatusActive, now)
+		INSERT INTO api_keys (name, key_prefix, key_hash, status, created_at, last_used_at, expires_at)
+		VALUES (?, ?, ?, ?, ?, 0, ?)
+	`, trimmedName, keyPrefix, keyHash, KeyStatusActive, now, expiresAt)
 	if err != nil {
 		return "", APIKey{}, fmt.Errorf("insert api_key: %w", err)
 	}
@@ -104,6 +114,7 @@ func (s *Store) CreateKey(ctx context.Context, name string) (string, APIKey, err
 		Status:     KeyStatusActive,
 		CreatedAt:  now,
 		LastUsedAt: 0,
+		ExpiresAt:  expiresAt,
 	}
 
 	s.keyMu.Lock()
@@ -114,7 +125,8 @@ func (s *Store) CreateKey(ctx context.Context, name string) (string, APIKey, err
 	return rawKey, key, nil
 }
 
-// Authenticate validates a raw virtual key against the in-memory hot cache with zero disk I/O.
+// Authenticate validates a raw virtual key against the in-memory hot cache with zero disk I/O,
+// enforcing both active status and optional expiration timestamp.
 func (s *Store) Authenticate(rawKey string) (APIKey, bool) {
 	if rawKey == "" {
 		return APIKey{}, false
@@ -129,6 +141,10 @@ func (s *Store) Authenticate(rawKey string) (APIKey, bool) {
 	}
 
 	now := time.Now().Unix()
+	if key.ExpiresAt > 0 && now >= key.ExpiresAt {
+		return APIKey{}, false
+	}
+
 	s.dirtyMu.Lock()
 	if now > s.dirtyLastUsed[key.ID] {
 		s.dirtyLastUsed[key.ID] = now
@@ -139,22 +155,25 @@ func (s *Store) Authenticate(rawKey string) (APIKey, bool) {
 	return key, true
 }
 
-// UpdateKey updates a key's status and/or name in SQLite and synchronously updates the hot cache.
-func (s *Store) UpdateKey(ctx context.Context, id int64, status, name *string) (APIKey, error) {
+// UpdateKey updates a key's status, name, and/or expiration in SQLite and synchronously updates the hot cache.
+func (s *Store) UpdateKey(ctx context.Context, id int64, status, name *string, expiresAt *int64) (APIKey, error) {
 	if status != nil && *status != KeyStatusActive && *status != KeyStatusRevoked {
 		return APIKey{}, fmt.Errorf("invalid key status %q", *status)
 	}
 	if name != nil && strings.TrimSpace(*name) == "" {
 		return APIKey{}, errors.New("key name cannot be empty")
 	}
+	if expiresAt != nil && *expiresAt < 0 {
+		return APIKey{}, errors.New("expires_at cannot be negative")
+	}
 
 	var current APIKey
 	var keyHash string
 	err := s.writerDB.QueryRowContext(ctx, `
-		SELECT id, name, key_prefix, key_hash, status, created_at, last_used_at
+		SELECT id, name, key_prefix, key_hash, status, created_at, last_used_at, expires_at
 		FROM api_keys
 		WHERE id = ?
-	`, id).Scan(&current.ID, &current.Name, &current.KeyPrefix, &keyHash, &current.Status, &current.CreatedAt, &current.LastUsedAt)
+	`, id).Scan(&current.ID, &current.Name, &current.KeyPrefix, &keyHash, &current.Status, &current.CreatedAt, &current.LastUsedAt, &current.ExpiresAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return APIKey{}, ErrNotFound
@@ -168,10 +187,13 @@ func (s *Store) UpdateKey(ctx context.Context, id int64, status, name *string) (
 	if name != nil {
 		current.Name = strings.TrimSpace(*name)
 	}
+	if expiresAt != nil {
+		current.ExpiresAt = *expiresAt
+	}
 
 	if _, err := s.writerDB.ExecContext(ctx, `
-		UPDATE api_keys SET status = ?, name = ? WHERE id = ?
-	`, current.Status, current.Name, id); err != nil {
+		UPDATE api_keys SET status = ?, name = ?, expires_at = ? WHERE id = ?
+	`, current.Status, current.Name, current.ExpiresAt, id); err != nil {
 		return APIKey{}, fmt.Errorf("update api_key: %w", err)
 	}
 
@@ -181,6 +203,52 @@ func (s *Store) UpdateKey(ctx context.Context, id int64, status, name *string) (
 	s.keyMu.Unlock()
 
 	return current, nil
+}
+
+// DeleteKey permanently deletes a virtual API key and its associated request logs atomically,
+// and immediately evicts the key from the in-memory auth cache.
+func (s *Store) DeleteKey(ctx context.Context, id int64) error {
+	// Drain queued logs first so an in-flight async insert cannot race the FK deletion.
+	if err := s.Flush(ctx); err != nil {
+		return fmt.Errorf("flush pending logs before delete: %w", err)
+	}
+
+	tx, err := s.writerDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin delete key tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM request_logs WHERE key_id = ?`, id); err != nil {
+		return fmt.Errorf("delete key request_logs: %w", err)
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM api_keys WHERE id = ?`, id)
+	if err != nil {
+		return fmt.Errorf("delete api_key: %w", err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("delete api_key rows affected: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit delete key tx: %w", err)
+	}
+
+	s.keyMu.Lock()
+	if keyHash, ok := s.hashByID[id]; ok {
+		delete(s.keysByHash, keyHash)
+		delete(s.hashByID, id)
+	}
+	s.keyMu.Unlock()
+
+	s.dirtyMu.Lock()
+	delete(s.dirtyLastUsed, id)
+	s.dirtyMu.Unlock()
+
+	return nil
 }
 
 // ListKeysWithStats returns all keys along with cumulative request counts, token totals,
@@ -194,6 +262,7 @@ func (s *Store) ListKeysWithStats(ctx context.Context) ([]AdminKeySummary, error
 			k.status,
 			k.created_at,
 			k.last_used_at,
+			k.expires_at,
 			COUNT(l.id) AS total_requests,
 			COALESCE(SUM(l.uncached_input_tokens + l.cached_input_tokens + l.output_tokens), 0) AS total_tokens
 		FROM api_keys k
@@ -223,6 +292,7 @@ func (s *Store) ListKeysWithStats(ctx context.Context) ([]AdminKeySummary, error
 			&item.Status,
 			&item.CreatedAt,
 			&item.LastUsedAt,
+			&item.ExpiresAt,
 			&item.TotalRequests,
 			&item.TotalTokens,
 		); err != nil {

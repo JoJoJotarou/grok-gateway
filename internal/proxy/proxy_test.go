@@ -39,7 +39,7 @@ func setupProxyTestEnv(t *testing.T, upstreamHandler http.Handler, internalKey s
 		_ = st.Close(ctx)
 	})
 
-	rawKey, key, err := st.CreateKey(context.Background(), "Test-Friend")
+	rawKey, key, err := st.CreateKey(context.Background(), "Test-Client")
 	if err != nil {
 		t.Fatalf("CreateKey: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestProxy_AuthSwapManagementBlockAndInferenceStreaming(t *testing.T) {
 
 	// 6. Revoke key -> immediate 401 on subsequent call.
 	revoked := store.KeyStatusRevoked
-	if _, err := st.UpdateKey(context.Background(), key.ID, &revoked, nil); err != nil {
+	if _, err := st.UpdateKey(context.Background(), key.ID, &revoked, nil, nil); err != nil {
 		t.Fatalf("revoke key: %v", err)
 	}
 	reqAfterRevoke, _ := http.NewRequest(http.MethodPost, gw.URL+"/v1/chat/completions", strings.NewReader(`{"model":"grok-4.7"}`))

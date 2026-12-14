@@ -34,7 +34,7 @@ type UpstreamConfig struct {
 	HTTPClient         *http.Client
 }
 
-// Window represents a strictly sanitized quota window exposed to the friend dashboard.
+// Window represents a strictly sanitized quota window exposed to the user dashboard.
 type Window struct {
 	ID            string  `json:"id"`
 	Label         string  `json:"label"`
@@ -44,18 +44,26 @@ type Window struct {
 	WindowSeconds int64   `json:"window_seconds"`
 }
 
-// AuthFileInfo holds strictly sanitized xAI OAuth credential metadata (no email/token/userID).
+// AuthFileInfo holds xAI OAuth credential metadata for admin diagnostics (never includes token secrets).
 type AuthFileInfo struct {
-	AuthIndex string `json:"-"`
+	AuthIndex string `json:"auth_index"`
+	Email     string `json:"email,omitempty"`
+	Label     string `json:"label,omitempty"`
 	Status    string `json:"status"`
 	ExpiresAt int64  `json:"expires_at,omitempty"`
 }
 
-// UpstreamStatus summarizes CLIProxyAPI health and sanitized xAI OAuth status for /api/admin/status.
+// UpstreamStatus summarizes CLIProxyAPI health and xAI OAuth account status for /api/admin/status.
+// Never exposed to the public /api/dashboard endpoint.
 type UpstreamStatus struct {
+	CLIProxyBaseURL   string `json:"cliproxy_base_url"`
 	CLIProxyReachable bool   `json:"cliproxy_reachable"`
+	ProbeLatencyMs    int64  `json:"probe_latency_ms"`
+	APIKeyConfigured  bool   `json:"api_key_configured"`
 	MgmtConfigured    bool   `json:"mgmt_configured"`
 	XAIAuthFound      bool   `json:"xai_auth_found"`
+	XAIAuthIndex      string `json:"xai_auth_index,omitempty"`
+	XAIAuthEmail      string `json:"xai_auth_email,omitempty"`
 	XAIAuthStatus     string `json:"xai_auth_status,omitempty"`
 	XAIAuthExpiresAt  int64  `json:"xai_auth_expires_at,omitempty"`
 	Error             string `json:"error,omitempty"`
@@ -113,6 +121,10 @@ type rawAuthFile struct {
 	AuthIndexCC string `json:"authIndex"`
 	Provider    string `json:"provider"`
 	Type        string `json:"type"`
+	Email       string `json:"email"`
+	Account     string `json:"account"`
+	Label       string `json:"label"`
+	Name        string `json:"name"`
 	Status      string `json:"status"`
 	Disabled    bool   `json:"disabled"`
 	Unavailable bool   `json:"unavailable"`
@@ -174,6 +186,8 @@ func (c *UpstreamClient) FindXAIAuth(ctx context.Context) (AuthFileInfo, error) 
 		}
 		info := AuthFileInfo{
 			AuthIndex: idx,
+			Email:     firstNonEmpty(f.Email, f.Account),
+			Label:     firstNonEmpty(f.Label, f.Name),
 			Status:    status,
 			ExpiresAt: parseFlexibleTimestamp(f.ExpiresAt, f.Expired),
 		}
@@ -273,16 +287,22 @@ func (c *UpstreamClient) FetchQuota(ctx context.Context) ([]Window, error) {
 	return ParseQuotaPayload(body)
 }
 
-// CheckStatus probes CLIProxyAPI reachability and sanitized xAI OAuth state for /api/admin/status.
+// CheckStatus probes CLIProxyAPI reachability, latency, and xAI OAuth account details for /api/admin/status.
 func (c *UpstreamClient) CheckStatus(ctx context.Context) UpstreamStatus {
+	start := time.Now()
 	st := UpstreamStatus{
-		MgmtConfigured: c.mgmtSecret != "",
+		CLIProxyBaseURL:  c.baseURL,
+		APIKeyConfigured: c.apiKey != "",
+		MgmtConfigured:   c.mgmtSecret != "",
 	}
 	if c.mgmtSecret != "" {
 		auth, err := c.FindXAIAuth(ctx)
 		if err == nil {
 			st.CLIProxyReachable = true
+			st.ProbeLatencyMs = time.Since(start).Milliseconds()
 			st.XAIAuthFound = true
+			st.XAIAuthIndex = auth.AuthIndex
+			st.XAIAuthEmail = firstNonEmpty(auth.Email, auth.Label)
 			st.XAIAuthStatus = auth.Status
 			st.XAIAuthExpiresAt = auth.ExpiresAt
 			return st
@@ -291,6 +311,7 @@ func (c *UpstreamClient) CheckStatus(ctx context.Context) UpstreamStatus {
 	}
 
 	// Probe /v1/models reachability when management secret is unset or auth-files failed.
+	probeStart := time.Now()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/v1/models", nil)
 	if err != nil {
 		if st.Error == "" {
@@ -310,6 +331,7 @@ func (c *UpstreamClient) CheckStatus(ctx context.Context) UpstreamStatus {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	st.ProbeLatencyMs = time.Since(probeStart).Milliseconds()
 	st.CLIProxyReachable = resp.StatusCode >= 200 && resp.StatusCode < 500
 	return st
 }

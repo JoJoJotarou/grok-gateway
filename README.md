@@ -10,10 +10,10 @@ Lightweight, zero-CGO static Go sidecar reverse proxy and quota dashboard built 
 - **Strict Privacy & Per-Key Isolation**:
   - Virtual API keys (`sk-gsk-...`) are hashed with SHA-256; plaintext is shown once at creation.
   - Zero prompt or completion content is ever persisted to SQLite or stdout logs.
-  - Each friend dashboard strictly scopes usage metrics and recent request logs to the authenticated key, while blocking upstream `/management/*` routes.
+  - Each user dashboard strictly scopes usage metrics and recent request logs to the authenticated key, while blocking upstream `/management/*` routes.
 - **Upstream Quota & Anti-Abuse Limiter**: Fetches sanitized Grok Build quota windows via `CLIProxyAPI` Management API (stripping account PII, billing balances, and unrelated chat pools), protected by a global loose-then-tight token bucket (`2` bursts -> `60s` / `180s` / `600s` escalating cooldowns) with singleflight deduplication.
 - **Built-In Dual Web UI**:
-  - `/` — Friend quota dashboard with `#key=` hash auto-login (immediately erased via `history.replaceState`), model pills, hover token breakdowns, and one-click setup generator for Grok Build CLI, Claude Code, and Cursor/OpenAI clients.
+  - `/` — User quota dashboard with `#key=` hash auto-login (immediately erased via `history.replaceState`), model pills, hover token breakdowns, and one-click setup generator for Grok Build CLI, Claude Code, and Cursor/OpenAI clients.
   - `/admin` — Lightweight admin console protected by constant-time password auth and bounded per-IP brute-force lockout.
 
 ## Architecture

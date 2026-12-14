@@ -16,7 +16,7 @@ import (
 
 const maxCatalogResponseBytes = 4 << 20
 
-// ModelItem represents a curated model shown in the friend dashboard and returned by GET /v1/models.
+// ModelItem represents a curated model shown in the dashboard and returned by GET /v1/models.
 type ModelItem struct {
 	ID          string `json:"id"`
 	DisplayName string `json:"display_name"`

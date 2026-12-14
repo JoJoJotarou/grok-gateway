@@ -228,6 +228,64 @@ func (l *Limiter) snapshotResultLocked(now time.Time, source, upstreamErr string
 	}
 }
 
+// ForceRefresh performs an admin-initiated live quota fetch bypassing cooldown locks and
+// token bucket consumption, while keeping singleflight deduplication intact.
+func (l *Limiter) ForceRefresh(ctx context.Context) Result {
+	l.mu.Lock()
+	if call := l.inFlight; call != nil {
+		l.mu.Unlock()
+		return l.awaitInFlight(ctx, call)
+	}
+	call := &inFlightCall{done: make(chan struct{})}
+	l.inFlight = call
+	l.mu.Unlock()
+
+	windows, err := l.fetch(ctx)
+
+	finishNow := l.now()
+	l.mu.Lock()
+	call.windows = cloneWindows(windows)
+	call.err = err
+	if err == nil {
+		l.cachedSnapshot = cloneWindows(windows)
+		l.fetchedAt = finishNow
+		l.lastError = ""
+	} else {
+		l.lastError = err.Error()
+	}
+	l.inFlight = nil
+	close(call.done)
+
+	var res Result
+	if err == nil {
+		res = l.snapshotResultLocked(finishNow, "live", "")
+	} else {
+		res = l.snapshotResultLocked(finishNow, "cache", err.Error())
+	}
+	l.mu.Unlock()
+	return res
+}
+
+// ResetCooldown clears any active anti-abuse lockout, resets penalty level to 0,
+// and restores tokens to full capacity (admin recovery action).
+func (l *Limiter) ResetCooldown() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	l.lockedUntil = time.Time{}
+	l.lastUnlockAt = time.Time{}
+	l.penaltyLevel = 0
+	l.tokens = maxTokens
+	l.lastRefillAt = now
+}
+
+// Snapshot returns the currently cached quota windows without touching upstream or tokens.
+func (l *Limiter) Snapshot() Result {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.snapshotResultLocked(l.now(), "cache", "")
+}
+
 // State returns current limiter diagnostics for /api/admin/status.
 func (l *Limiter) State() LimiterState {
 	l.mu.Lock()
