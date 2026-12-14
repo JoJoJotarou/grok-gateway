@@ -1203,13 +1203,13 @@
             `export XAI_API_KEY="${key}"`,
             ``,
             `# 2. ~/.grok/config.toml`,
+            `[auth]`,
+            `preferred_method = "api_key"`,
+            ``,
             `[endpoints]`,
             `xai_api_base_url = "${base}/v1"`,
             `models_base_url  = "${base}/v1"`,
             `models_list_url  = "${base}/v1/models"`,
-            ``,
-            `[voice]`,
-            `api_base = "${base}/v1"`,
           ].join('\n');
         } else if (activeTab === 'claude') {
           text = [
