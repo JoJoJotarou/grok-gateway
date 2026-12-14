@@ -1,0 +1,30 @@
+services:
+  grok-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: grok-gateway:latest
+    container_name: grok-gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Override container-internal bind address & DB path so .env works seamlessly for both bare-metal and Docker.
+      LISTEN_ADDR: 0.0.0.0:8090
+      DB_PATH: /data/gateway.db
+    ports:
+      # Bind only to host loopback so Nginx/Caddy terminates TLS in front of the gateway.
+      - "127.0.0.1:8090:8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - grok-gateway-data:/data
+
+    # --- Linux VPS tip ---
+    # If CLIProxyAPI on the host strictly listens on 127.0.0.1:8318 (not reachable from bridge),
+    # comment out `ports:` & `extra_hosts:` above, set `LISTEN_ADDR: 127.0.0.1:8090`,
+    # and uncomment the line below so the container shares host loopback directly:
+    # network_mode: host
+
+volumes:
+  grok-gateway-data:

@@ -1,0 +1,15 @@
+version: "2"
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - sqlclosecheck
+    - rowserrcheck
+    - errorlint
+    - copyloopvar
+    - gocritic
+    - misspell

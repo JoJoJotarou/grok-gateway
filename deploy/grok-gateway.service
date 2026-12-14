@@ -1,0 +1,22 @@
+[Unit]
+Description=Grok Build Share Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/grok-gateway
+EnvironmentFile=/opt/grok-gateway/.env
+ExecStart=/opt/grok-gateway/grok-gateway
+Restart=always
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/grok-gateway/data
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

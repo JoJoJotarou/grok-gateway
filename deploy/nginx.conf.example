@@ -1,0 +1,50 @@
+# Nginx production reverse-proxy template for grok-gateway
+# Place in /etc/nginx/sites-available/grok-gateway.conf (or conf.d/)
+# Cloudflare DNS recommendation: DNS Only (grey cloud) for uninterrupted SSE/WebSocket streams.
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name grok.yourdomain.com;
+
+    # Replace with your existing certificate paths (e.g., acme.sh / certbot / CF origin cert)
+    ssl_certificate     /etc/nginx/ssl/grok.yourdomain.com.fullchain.pem;
+    ssl_certificate_key /etc/nginx/ssl/grok.yourdomain.com.key;
+
+    # Allow large inference contexts & multipart audio uploads (default 1m is too small)
+    client_max_body_size 50m;
+
+    # Keep compression off on proxy stream so SSE chunks flush immediately
+    gzip off;
+
+    location / {
+        proxy_pass http://127.0.0.1:8090;
+        proxy_http_version 1.1;
+
+        # Standard forwarding headers (overwrite X-Forwarded-For with real peer IP for brute-force protection)
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Native WebSocket upgrade support (/v1/realtime voice)
+        proxy_set_header Upgrade           $http_upgrade;
+        proxy_set_header Connection        $connection_upgrade;
+
+        # Zero-buffering pass-through for SSE streaming & media uploads
+        proxy_buffering         off;
+        proxy_request_buffering off;
+        proxy_cache             off;
+        chunked_transfer_encoding on;
+
+        # Long timeouts for deep reasoning SSE streams & WebSocket sessions (15m)
+        proxy_connect_timeout 15s;
+        proxy_read_timeout    900s;
+        proxy_send_timeout    900s;
+    }
+}

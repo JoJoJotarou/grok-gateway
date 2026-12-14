@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+dist/
+data/
+deploy/
+*.db
+*.db-wal
+*.db-shm
+*.md
+.DS_Store

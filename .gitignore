@@ -1,0 +1,24 @@
+# Build artifacts & binaries
+dist/
+grok-gateway
+*.exe
+
+# Local runtime data & SQLite WAL files
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local environment, specs & editor files
+.env
+.env.local
+SPEC-*.md
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Test coverage & temporary outputs
+coverage.out
+*.test
