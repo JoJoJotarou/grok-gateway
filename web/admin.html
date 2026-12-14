@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Grok Gateway · 管理后台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-l0: #FFFFFF;
+      --bg-l1: #F7F7F8;
+      --bg-l2: #EFEFF1;
+      --bg-l3: #E4E4E7;
+      --text-primary: #18181B;
+      --text-secondary: #71717A;
+      --text-muted: #A1A1AA;
+      --row-divider: #F4F4F5;
+      --status-ok: #10B981;
+      --status-warn: #F59E0B;
+      --status-err: #EF4444;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --ease-micro: cubic-bezier(0.2, 0, 0, 1);
+      --ease-overlay: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-l0);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    .stack-lg > * + * { margin-top: 32px; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .role-badge {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      box-shadow: none;
+      border-radius: 9999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 140ms var(--ease-micro), transform 140ms var(--ease-micro), opacity 140ms var(--ease-micro);
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      padding: 9px 16px;
+    }
+    .btn-primary:hover { background: #27272A; }
+
+    .btn-secondary {
+      background: var(--bg-l2);
+      color: var(--text-primary);
+      padding: 9px 14px;
+    }
+    .btn-secondary:hover { background: var(--bg-l3); }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .status-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .card {
+      background: var(--bg-l1);
+      border-radius: 16px;
+      padding: 24px;
+      border: none;
+      box-shadow: none;
+    }
+
+    .card-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .card-val {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .card-sub {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .dot-ok { background: var(--status-ok); }
+    .dot-warn { background: var(--status-warn); }
+    .dot-err { background: var(--status-err); }
+
+    .catalog-pills {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      border-radius: 9999px;
+      background: var(--bg-l2);
+      padding: 5px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 0 10px 10px;
+      white-space: nowrap;
+    }
+    thead th:first-child { padding-left: 4px; }
+    thead th:last-child { padding-right: 4px; text-align: right; }
+
+    tbody tr {
+      border-top: 1px solid var(--row-divider);
+      transition: background-color 100ms ease;
+    }
+    tbody tr:hover { background: var(--bg-l1); }
+
+    tbody td {
+      padding: 12px 10px;
+      font-size: 13px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    tbody td:first-child { padding-left: 4px; }
+    tbody td:last-child { padding-right: 4px; text-align: right; }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-ok { color: var(--status-ok); }
+    .status-err { color: var(--status-err); }
+    .text-muted { color: var(--text-muted); font-size: 12px; }
+    .text-sec { color: var(--text-secondary); font-size: 12px; }
+
+    .empty-block {
+      background: var(--bg-l1);
+      border-radius: 16px;
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    /* Modals */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 150ms ease, visibility 150ms ease;
+    }
+
+    .backdrop.open { opacity: 1; visibility: visible; }
+
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      background: var(--bg-l0);
+      border-radius: 24px;
+      padding: 28px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+      transform: translateY(4px) scale(0.98);
+      opacity: 0;
+      transition: transform 180ms var(--ease-overlay), opacity 180ms var(--ease-overlay);
+    }
+
+    .backdrop.open .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .modal-desc {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .input {
+      width: 100%;
+      border: none;
+      box-shadow: none;
+      border-radius: 12px;
+      background: var(--bg-l2);
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: background-color 140ms var(--ease-micro), box-shadow 140ms var(--ease-micro);
+    }
+    .input::placeholder { color: var(--text-muted); }
+    .input:focus {
+      background: var(--bg-l0);
+      box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.10);
+    }
+
+    .secret-field {
+      margin-top: 14px;
+      background: var(--bg-l1);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .secret-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .secret-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .secret-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .form-err {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--status-err);
+      min-height: 18px;
+    }
+
+    .modal-footer {
+      margin-top: 20px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container stack-lg">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="page-title">Grok Gateway</h1>
+        <span class="role-badge">管理后台</span>
+      </div>
+      <div class="actions">
+        <button id="syncBtn" class="btn btn-secondary" type="button">手动同步目录</button>
+        <button id="newKeyBtn" class="btn btn-primary" type="button">新建虚拟 Key</button>
+        <button id="logoutBtn" class="btn btn-secondary" type="button">退出</button>
+      </div>
+    </header>
+
+    <section id="statusGrid" class="status-grid hidden" aria-label="系统状态"></section>
+
+    <section id="catalogCard" class="card hidden" aria-label="当前展示目录">
+      <div class="card-label" id="catalogMeta">官方展示目录</div>
+      <div id="catalogPills" class="catalog-pills"></div>
+    </section>
+
+    <section id="keysSection" class="hidden" aria-label="虚拟 Key 管理">
+      <div class="section-head">
+        <h2 class="section-title">虚拟 API Key 列表</h2>
+        <span id="keysCount" class="text-muted tabular"></span>
+      </div>
+      <div id="keysContainer"></div>
+    </section>
+  </main>
+
+  <!-- Admin Login Modal -->
+  <div id="loginBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal">
+      <h2 id="loginTitle" class="modal-title">管理员登录</h2>
+      <p class="modal-desc">凭证仅暂存于当前标签页的 sessionStorage，关闭页面自动销毁。</p>
+      <form id="loginForm" style="margin-top: 20px;">
+        <input id="loginPassword" class="input" type="password" autocomplete="current-password" placeholder="输入 ADMIN_PASSWORD" required>
+        <div id="loginError" class="form-err"></div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">登录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Key Modal -->
+  <div id="createBackdrop" class="backdrop" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="createTitle" class="modal-title">新建朋友虚拟 Key</h2>
+        <button id="createCloseBtn" class="btn btn-secondary btn-sm" type="button">关闭</button>
+      </div>
+
+      <form id="createForm" style="margin-top: 18px;">
+        <input id="createNameInput" class="input" type="text" placeholder="备注名，例如：朋友A-GrokCLI" required>
+        <div id="createError" class="form-err"></div>
+        <div class="modal-footer">
+          <button id="createSubmitBtn" class="btn btn-primary" type="submit">立即创建</button>
+        </div>
+      </form>
+
+      <div id="createdResult" class="hidden" style="margin-top: 16px;">
+        <p class="modal-desc" style="color: var(--status-warn); font-weight: 500;">明文 Key 仅显示这一次，请立即复制发送给朋友。</p>
+        <div class="secret-field">
+          <div class="secret-label">虚拟 API Key</div>
+          <div class="secret-row">
+            <span id="createdRawKey" class="secret-val"></span>
+            <button id="copyRawKeyBtn" class="btn btn-secondary btn-sm" type="button">复制</button>
+          </div>
+        </div>
+        <div class="secret-field">
+          <div class="secret-label">免输登录看板链接（含 #key，不经服务端日志）</div>
+          <div class="secret-row">
+            <span id="createdShareUrl" class="secret-val"></span>
+            <button id="copyShareUrlBtn" class="btn btn-primary btn-sm" type="button">复制链接</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="createDoneBtn" class="btn btn-secondary" type="button">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SESSION_KEY = 'grok_admin_token';
+      let adminToken = sessionStorage.getItem(SESSION_KEY) || '';
+      const $ = (id) => document.getElementById(id);
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function formatTokens(n) {
+        const v = Number(n) || 0;
+        if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + 'M';
+        if (v >= 1_000) return (v / 1_000).toFixed(1) + 'k';
+        return String(v);
+      }
+
+      function formatTime(unixSec) {
+        if (!unixSec) return '从未';
+        const d = new Date(unixSec * 1000);
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}-${dd} ${hh}:${mi}`;
+      }
+
+      async function copyWithMorph(btn, text, label) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        const orig = btn.textContent;
+        btn.textContent = label || '已复制 ✓';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      }
+
+      async function adminFetch(path, opts = {}) {
+        const headers = Object.assign({}, opts.headers || {}, {
+          'Authorization': `Bearer ${adminToken}`,
+        });
+        const resp = await fetch(path, Object.assign({}, opts, { headers }));
+        if (resp.status === 401) {
+          sessionStorage.removeItem(SESSION_KEY);
+          adminToken = '';
+          showLogin('管理员密码错误或会话已失效');
+          throw new Error('unauthorized');
+        }
+        if (resp.status === 429) {
+          const data = await resp.json().catch(() => ({}));
+          showLogin(`错误次数过多，请 ${data.retry_after_sec || 900} 秒后重试`);
+          throw new Error('rate_limited');
+        }
+        return resp;
+      }
+
+      function showLogin(msg) {
+        $('loginError').textContent = msg || '';
+        $('loginPassword').value = '';
+        $('loginBackdrop').classList.add('open');
+        setTimeout(() => $('loginPassword').focus(), 60);
+      }
+
+      function hideLogin() {
+        $('loginBackdrop').classList.remove('open');
+      }
+
+      function renderStatus(data) {
+        const grid = $('statusGrid');
+        grid.textContent = '';
+
+        const up = data.upstream || {};
+        const c1 = el('article', 'card');
+        c1.appendChild(el('div', 'card-label', '上游 CLIProxyAPI'));
+        const v1 = el('div', 'card-val');
+        v1.appendChild(el('span', 'dot ' + (up.cliproxy_reachable ? 'dot-ok' : 'dot-err')));
+        v1.appendChild(el('span', '', up.cliproxy_reachable ? '在线连通' : '不可达'));
+        c1.appendChild(v1);
+        c1.appendChild(el('div', 'card-sub', up.error ? up.error : (up.mgmt_configured ? 'Management API 已配置' : '未配置 Management Secret（降级模式）')));
+        grid.appendChild(c1);
+
+        const c2 = el('article', 'card');
+        c2.appendChild(el('div', 'card-label', 'xAI OAuth 凭证'));
+        const v2 = el('div', 'card-val');
+        const authOk = up.xai_auth_found && up.xai_auth_status === 'active';
+        v2.appendChild(el('span', 'dot ' + (authOk ? 'dot-ok' : 'dot-warn')));
+        v2.appendChild(el('span', '', up.xai_auth_found ? (up.xai_auth_status || 'active') : '未发现'));
+        c2.appendChild(v2);
+        const expText = up.xai_auth_expires_at ? `过期时间：${formatTime(up.xai_auth_expires_at)}` : '账号信息已脱敏';
+        c2.appendChild(el('div', 'card-sub tabular', expText));
+        grid.appendChild(c2);
+
+        const lim = data.limiter || {};
+        const c3 = el('article', 'card');
+        c3.appendChild(el('div', 'card-label', '配额防刷状态机'));
+        const v3 = el('div', 'card-val tabular');
+        v3.appendChild(el('span', 'dot ' + (lim.locked ? 'dot-warn' : 'dot-ok')));
+        v3.appendChild(el('span', '', lim.locked ? `冷却中 (${lim.retry_after_sec}s)` : `剩余 ${lim.tokens ?? 2} 令牌`));
+        c3.appendChild(v3);
+        c3.appendChild(el('div', 'card-sub tabular', `惩罚等级 L${lim.penalty_level || 0} · 丢弃日志 ${data.dropped_logs || 0}`));
+        grid.appendChild(c3);
+
+        grid.classList.remove('hidden');
+
+        const cat = data.catalog || {};
+        const pills = $('catalogPills');
+        pills.textContent = '';
+        const srcLabel = cat.source === 'official' ? '官方主源' : (cat.source === 'fallback' ? '直通兜底' : '空');
+        $('catalogMeta').textContent = `当前展示目录 · 来源：${srcLabel} · 上次同步：${formatTime(cat.last_synced)}`;
+        (cat.models || []).forEach((m) => {
+          const text = m.description ? `${m.id} (${m.description})` : m.id;
+          pills.appendChild(el('span', 'pill', text));
+        });
+        if (!cat.models || cat.models.length === 0) {
+          pills.appendChild(el('span', 'text-muted', '暂无模型，请点击右上角手动同步。'));
+        }
+        $('catalogCard').classList.remove('hidden');
+      }
+
+      function renderKeys(keys) {
+        const section = $('keysSection');
+        const container = $('keysContainer');
+        container.textContent = '';
+        section.classList.remove('hidden');
+        $('keysCount').textContent = `共 ${keys.length} 个 Key`;
+
+        if (keys.length === 0) {
+          container.appendChild(el('div', 'empty-block', '还没有创建虚拟 Key，点击右上角「新建虚拟 Key」开始分发。'));
+          return;
+        }
+
+        const wrap = el('div', 'table-wrap');
+        const table = el('table');
+        const thead = el('thead');
+        const htr = el('tr');
+        ['备注名', 'Key 前缀', '状态', '累计请求', '累计 Tokens', '最后活跃', '操作'].forEach((h) => {
+          htr.appendChild(el('th', '', h));
+        });
+        thead.appendChild(htr);
+        table.appendChild(thead);
+
+        const tbody = el('tbody');
+        keys.forEach((k) => {
+          const tr = el('tr');
+          tr.appendChild(el('td', '', k.name));
+          tr.appendChild(el('td', 'mono text-sec', k.key_prefix));
+
+          const stTd = el('td');
+          const active = k.status === 'active';
+          const chip = el('span', 'status-chip ' + (active ? 'status-ok' : 'status-err'));
+          chip.appendChild(el('span', 'dot ' + (active ? 'dot-ok' : 'dot-err')));
+          chip.appendChild(el('span', '', active ? '正常' : '已吊销'));
+          stTd.appendChild(chip);
+          tr.appendChild(stTd);
+
+          tr.appendChild(el('td', 'tabular', String(k.total_requests || 0)));
+          tr.appendChild(el('td', 'tabular', formatTokens(k.total_tokens)));
+          tr.appendChild(el('td', 'text-muted tabular', formatTime(k.last_used_at)));
+
+          const opTd = el('td');
+          const toggleBtn = el('button', 'btn btn-secondary btn-sm', active ? '吊销' : '恢复');
+          toggleBtn.type = 'button';
+          toggleBtn.addEventListener('click', async () => {
+            toggleBtn.disabled = true;
+            const nextStatus = active ? 'revoked' : 'active';
+            try {
+              const resp = await adminFetch(`/api/admin/keys/${k.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: nextStatus }),
+              });
+              if (resp.ok) {
+                await refreshAll();
+              }
+            } finally {
+              toggleBtn.disabled = false;
+            }
+          });
+          opTd.appendChild(toggleBtn);
+          tr.appendChild(opTd);
+
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+      }
+
+      async function refreshAll() {
+        if (!adminToken) {
+          showLogin('');
+          return;
+        }
+        try {
+          const [stResp, keysResp] = await Promise.all([
+            adminFetch('/api/admin/status'),
+            adminFetch('/api/admin/keys'),
+          ]);
+          if (stResp.ok) renderStatus(await stResp.json());
+          if (keysResp.ok) {
+            const payload = await keysResp.json();
+            renderKeys(payload.keys || []);
+          }
+          hideLogin();
+        } catch {
+          // Handled inside adminFetch
+        }
+      }
+
+      $('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        adminToken = $('loginPassword').value.trim();
+        if (!adminToken) return;
+        sessionStorage.setItem(SESSION_KEY, adminToken);
+        $('loginError').textContent = '';
+        await refreshAll();
+      });
+
+      $('logoutBtn').addEventListener('click', () => {
+        sessionStorage.removeItem(SESSION_KEY);
+        adminToken = '';
+        showLogin('');
+      });
+
+      $('syncBtn').addEventListener('click', async () => {
+        const btn = $('syncBtn');
+        btn.disabled = true;
+        const orig = btn.textContent;
+        btn.textContent = '同步中...';
+        try {
+          const resp = await adminFetch('/api/admin/sync', { method: 'POST' });
+          btn.textContent = resp.ok ? '已同步 ✓' : '同步失败';
+          await refreshAll();
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        } catch {
+          btn.textContent = orig;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      function openCreateModal() {
+        $('createNameInput').value = '';
+        $('createError').textContent = '';
+        $('createForm').classList.remove('hidden');
+        $('createdResult').classList.add('hidden');
+        $('createBackdrop').classList.add('open');
+        setTimeout(() => $('createNameInput').focus(), 60);
+      }
+
+      function closeCreateModal() {
+        $('createBackdrop').classList.remove('open');
+      }
+
+      $('newKeyBtn').addEventListener('click', openCreateModal);
+      $('createCloseBtn').addEventListener('click', closeCreateModal);
+      $('createDoneBtn').addEventListener('click', closeCreateModal);
+      $('createBackdrop').addEventListener('click', (e) => {
+        if (e.target === $('createBackdrop')) closeCreateModal();
+      });
+
+      $('createForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('createNameInput').value.trim();
+        if (!name) return;
+        $('createSubmitBtn').disabled = true;
+        $('createError').textContent = '';
+        try {
+          const resp = await adminFetch('/api/admin/keys', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name }),
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            $('createError').textContent = data.error || '创建失败';
+            return;
+          }
+          $('createdRawKey').textContent = data.raw_key;
+          $('createdShareUrl').textContent = data.share_url;
+          $('createForm').classList.add('hidden');
+          $('createdResult').classList.remove('hidden');
+          await refreshAll();
+        } finally {
+          $('createSubmitBtn').disabled = false;
+        }
+      });
+
+      $('copyRawKeyBtn').addEventListener('click', () => {
+        copyWithMorph($('copyRawKeyBtn'), $('createdRawKey').textContent, '已复制 ✓');
+      });
+      $('copyShareUrlBtn').addEventListener('click', () => {
+        copyWithMorph($('copyShareUrlBtn'), $('createdShareUrl').textContent, '已复制 ✓');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCreateModal();
+      });
+
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
