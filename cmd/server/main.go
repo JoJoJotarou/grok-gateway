@@ -87,6 +87,7 @@ func main() {
 		MaxInferenceBodyBytes: cfg.MaxInferenceBodyBytes,
 		Authenticator:         st,
 		Recorder:              st,
+		TokenizeBridge:        upstream,
 		Logger:                logger,
 	})
 	if err != nil {

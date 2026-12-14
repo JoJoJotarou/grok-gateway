@@ -25,9 +25,18 @@ type KeyAuthenticator interface {
 	Authenticate(rawKey string) (store.APIKey, bool)
 }
 
+const maxTokenizeBodyBytes = 4 << 20
+
 // LogRecorder asynchronously persists metadata-only request logs.
 type LogRecorder interface {
 	EnqueueLog(entry store.RequestLog)
+}
+
+// TokenizeBridge forwards POST /v1/tokenize-text requests through an upstream credential bridge
+// when CLIProxyAPI does not natively expose the xAI tokenize-text route.
+type TokenizeBridge interface {
+	MgmtConfigured() bool
+	TokenizeText(ctx context.Context, rawBody []byte) (statusCode int, body []byte, err error)
 }
 
 // Options configures the reverse proxy handler.
@@ -37,6 +46,7 @@ type Options struct {
 	MaxInferenceBodyBytes int64
 	Authenticator         KeyAuthenticator
 	Recorder              LogRecorder
+	TokenizeBridge        TokenizeBridge
 	Logger                *slog.Logger
 }
 
@@ -47,6 +57,7 @@ type Handler struct {
 	maxInferenceBodyBytes int64
 	auth                  KeyAuthenticator
 	recorder              LogRecorder
+	tokenizeBridge        TokenizeBridge
 	logger                *slog.Logger
 	rp                    *httputil.ReverseProxy
 }
@@ -88,6 +99,7 @@ func NewHandler(opts Options) (*Handler, error) {
 		maxInferenceBodyBytes: opts.MaxInferenceBodyBytes,
 		auth:                  opts.Authenticator,
 		recorder:              opts.Recorder,
+		tokenizeBridge:        opts.TokenizeBridge,
 		logger:                opts.Logger,
 	}
 
@@ -148,6 +160,7 @@ func IsAllowedProxyPath(rawPath string) bool {
 		"/messages",
 		"/realtime",
 		"/embeddings",
+		"/tokenize-text",
 	}
 	for _, exact := range allowedExact {
 		if cleaned == exact {
@@ -207,6 +220,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	start := time.Now()
 	cleanEndpoint := path.Clean("/" + r.URL.Path)
+	if r.Method == http.MethodPost && isTokenizeTextPath(cleanEndpoint) && h.tokenizeBridge != nil && h.tokenizeBridge.MgmtConfigured() {
+		h.handleTokenizeText(w, r, apiKey.ID, cleanEndpoint, start)
+		return
+	}
+
 	meta := &proxyMeta{
 		keyID:      apiKey.ID,
 		endpoint:   cleanEndpoint,
@@ -483,6 +501,72 @@ func isBinaryMediaType(contentType string) bool {
 func isChatCompletionsPath(cleanEndpoint string) bool {
 	p := strings.ToLower(strings.TrimRight(cleanEndpoint, "/"))
 	return p == "/v1/chat/completions" || p == "/chat/completions"
+}
+
+func isTokenizeTextPath(cleanEndpoint string) bool {
+	p := strings.ToLower(strings.TrimRight(cleanEndpoint, "/"))
+	return p == "/v1/tokenize-text" || p == "/tokenize-text"
+}
+
+func (h *Handler) handleTokenizeText(w http.ResponseWriter, r *http.Request, keyID int64, cleanEndpoint string, start time.Time) {
+	record := func(model string, status int) {
+		h.recorder.EnqueueLog(store.RequestLog{
+			KeyID:       keyID,
+			CreatedAt:   time.Now().Unix(),
+			Endpoint:    cleanEndpoint,
+			Model:       model,
+			TrafficType: store.TrafficInference,
+			StatusCode:  status,
+			LatencyMs:   time.Since(start).Milliseconds(),
+		})
+	}
+
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxTokenizeBodyBytes+1))
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, "failed to read request body")
+		record("", http.StatusBadRequest)
+		return
+	}
+	if int64(len(body)) > maxTokenizeBodyBytes {
+		writeJSONError(w, http.StatusRequestEntityTooLarge, "tokenize request body too large")
+		record("", http.StatusRequestEntityTooLarge)
+		return
+	}
+
+	var model string
+	if len(bytes.TrimSpace(body)) > 0 {
+		var top map[string]json.RawMessage
+		if err := json.Unmarshal(body, &top); err == nil && top != nil {
+			if rawModel, ok := top["model"]; ok {
+				_ = json.Unmarshal(rawModel, &model)
+			}
+		}
+	}
+
+	statusCode, respBody, err := h.tokenizeBridge.TokenizeText(r.Context(), body)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			record(model, 499)
+			return
+		}
+		status := http.StatusBadGateway
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			status = http.StatusGatewayTimeout
+		}
+		h.logger.Warn("tokenize-text bridge error", "endpoint", cleanEndpoint, "status", status, "err", err)
+		writeJSONError(w, status, "upstream tokenize bridge error")
+		record(model, status)
+		return
+	}
+	if statusCode <= 0 {
+		statusCode = http.StatusBadGateway
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(statusCode)
+	_, _ = w.Write(respBody)
+	record(model, statusCode)
 }
 
 func shouldInjectStreamOptions(top map[string]json.RawMessage) bool {

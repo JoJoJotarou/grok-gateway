@@ -11,14 +11,18 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
 const (
-	defaultClientVersion = "1.0.13"
-	secondsIn5Hours      = 18000
-	secondsIn7Days       = 604800
-	maxMgmtResponseBytes = 4 << 20
+	defaultClientVersion    = "1.0.13"
+	defaultTokenizeURL      = "https://api.x.ai/v1/tokenize-text"
+	secondsIn5Hours         = 18000
+	secondsIn7Days          = 604800
+	maxMgmtResponseBytes    = 4 << 20
+	maxAPICallResponseBytes = 16 << 20
+	authIndexCacheTTL       = 5 * time.Minute
 )
 
 // ErrManagementNotConfigured indicates CLIPROXY_MGMT_SECRET is empty.
@@ -30,6 +34,7 @@ type UpstreamConfig struct {
 	CLIProxyAPIKey     string
 	CLIProxyMgmtSecret string
 	XAIQuotaURL        string
+	XAITokenizeURL     string
 	XAIClientVersion   string
 	HTTPClient         *http.Client
 }
@@ -69,14 +74,26 @@ type UpstreamStatus struct {
 	Error             string `json:"error,omitempty"`
 }
 
+type authIndexFlight struct {
+	done chan struct{}
+	idx  string
+	err  error
+}
+
 // UpstreamClient communicates with CLIProxyAPI's internal management endpoints.
 type UpstreamClient struct {
 	baseURL       string
 	apiKey        string
 	mgmtSecret    string
 	quotaURL      string
+	tokenizeURL   string
 	clientVersion string
 	httpClient    *http.Client
+
+	authCacheMu   sync.Mutex
+	cachedAuthIdx string
+	cachedAuthAt  time.Time
+	authFlight    *authIndexFlight
 }
 
 // NewUpstreamClient creates a new CLIProxyAPI management client.
@@ -89,11 +106,16 @@ func NewUpstreamClient(cfg UpstreamConfig) *UpstreamClient {
 	if cv == "" {
 		cv = defaultClientVersion
 	}
+	tokURL := strings.TrimSpace(cfg.XAITokenizeURL)
+	if tokURL == "" {
+		tokURL = defaultTokenizeURL
+	}
 	return &UpstreamClient{
 		baseURL:       strings.TrimRight(cfg.CLIProxyBaseURL, "/"),
 		apiKey:        cfg.CLIProxyAPIKey,
 		mgmtSecret:    cfg.CLIProxyMgmtSecret,
 		quotaURL:      cfg.XAIQuotaURL,
+		tokenizeURL:   tokURL,
 		clientVersion: cv,
 		httpClient:    hc,
 	}
@@ -208,6 +230,12 @@ func (c *UpstreamClient) FindXAIAuth(ctx context.Context) (AuthFileInfo, error) 
 
 // APICall executes an outbound credential-authenticated request through CLIProxyAPI's management api-call route.
 func (c *UpstreamClient) APICall(ctx context.Context, authIndex, method, targetURL string, headers map[string]string) (int, []byte, error) {
+	return c.APICallWithBody(ctx, authIndex, method, targetURL, headers, nil)
+}
+
+// APICallWithBody executes an outbound credential-authenticated request with an optional request body
+// through CLIProxyAPI's management api-call route.
+func (c *UpstreamClient) APICallWithBody(ctx context.Context, authIndex, method, targetURL string, headers map[string]string, body []byte) (int, []byte, error) {
 	if c.mgmtSecret == "" {
 		return 0, nil, ErrManagementNotConfigured
 	}
@@ -220,17 +248,99 @@ func (c *UpstreamClient) APICall(ctx context.Context, authIndex, method, targetU
 		"url":       targetURL,
 		"header":    headers,
 	}
+	if len(body) > 0 {
+		payload["data"] = string(body)
+	}
 	rawPayload, err := json.Marshal(payload)
 	if err != nil {
 		return 0, nil, fmt.Errorf("marshal api-call payload: %w", err)
 	}
 
-	status, body, err := c.doAPICall(ctx, "/v0/management/api-call", rawPayload)
+	status, respBody, err := c.doAPICall(ctx, "/v0/management/api-call", rawPayload)
 	if errors.Is(err, errMgmtRouteNotFound) {
 		// Automatic compatibility fallback for newer CLIProxyAPI v8 management routes.
-		status, body, err = c.doAPICall(ctx, "/v8/management/requests/api-call", rawPayload)
+		status, respBody, err = c.doAPICall(ctx, "/v8/management/requests/api-call", rawPayload)
 	}
-	return status, body, err
+	return status, respBody, err
+}
+
+func (c *UpstreamClient) cachedAuthIndex(ctx context.Context) (string, error) {
+	c.authCacheMu.Lock()
+	if c.cachedAuthIdx != "" && time.Since(c.cachedAuthAt) < authIndexCacheTTL {
+		idx := c.cachedAuthIdx
+		c.authCacheMu.Unlock()
+		return idx, nil
+	}
+	if fl := c.authFlight; fl != nil {
+		c.authCacheMu.Unlock()
+		select {
+		case <-fl.done:
+			return fl.idx, fl.err
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	fl := &authIndexFlight{done: make(chan struct{})}
+	c.authFlight = fl
+	c.authCacheMu.Unlock()
+
+	lookupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	info, err := c.FindXAIAuth(lookupCtx)
+	cancel()
+
+	c.authCacheMu.Lock()
+	if err == nil {
+		c.cachedAuthIdx = info.AuthIndex
+		c.cachedAuthAt = time.Now()
+		fl.idx = info.AuthIndex
+	} else {
+		fl.err = err
+	}
+	c.authFlight = nil
+	close(fl.done)
+	c.authCacheMu.Unlock()
+
+	return fl.idx, fl.err
+}
+
+func (c *UpstreamClient) invalidateAuthIndex(stale string) {
+	c.authCacheMu.Lock()
+	if c.cachedAuthIdx == stale {
+		c.cachedAuthIdx = ""
+		c.cachedAuthAt = time.Time{}
+	}
+	c.authCacheMu.Unlock()
+}
+
+// TokenizeText bridges POST /v1/tokenize-text to xAI's tokenize-text API via CLIProxyAPI's
+// management api-call route using the bound xAI OAuth credential ($TOKEN$).
+func (c *UpstreamClient) TokenizeText(ctx context.Context, rawBody []byte) (int, []byte, error) {
+	if c.mgmtSecret == "" {
+		return 0, nil, ErrManagementNotConfigured
+	}
+	authIdx, err := c.cachedAuthIndex(ctx)
+	if err != nil {
+		return 0, nil, err
+	}
+
+	headers := map[string]string{
+		"Authorization": "Bearer $TOKEN$",
+		"Content-Type":  "application/json",
+		"Accept":        "application/json",
+		"User-Agent":    "xai-grok-cli",
+	}
+
+	status, body, err := c.APICallWithBody(ctx, authIdx, http.MethodPost, c.tokenizeURL, headers, rawBody)
+	if err != nil {
+		return 0, nil, err
+	}
+	if status == http.StatusUnauthorized || status == http.StatusForbidden {
+		c.invalidateAuthIndex(authIdx)
+		if refreshedIdx, refErr := c.cachedAuthIndex(ctx); refErr == nil && refreshedIdx != "" && refreshedIdx != authIdx {
+			return c.APICallWithBody(ctx, refreshedIdx, http.MethodPost, c.tokenizeURL, headers, rawBody)
+		}
+	}
+	return status, body, nil
 }
 
 var errMgmtRouteNotFound = errors.New("management route not found")
@@ -250,7 +360,7 @@ func (c *UpstreamClient) doAPICall(ctx context.Context, route string, rawPayload
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	respBody, err := io.ReadAll(io.LimitReader(resp.Body, maxMgmtResponseBytes))
+	respBody, err := io.ReadAll(io.LimitReader(resp.Body, maxAPICallResponseBytes))
 	if err != nil {
 		return 0, nil, fmt.Errorf("read api-call body: %w", err)
 	}

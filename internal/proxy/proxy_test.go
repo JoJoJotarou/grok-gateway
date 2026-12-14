@@ -441,3 +441,169 @@ func TestProxy_MediaPassThroughOversizedBodyAndWebSocketHijack(t *testing.T) {
 		t.Fatalf("unexpected websocket log: %+v", lg)
 	}
 }
+
+type stubTokenizeBridge struct {
+	configured bool
+	calls      atomic.Int32
+	fn         func(ctx context.Context, rawBody []byte) (int, []byte, error)
+}
+
+func (s *stubTokenizeBridge) MgmtConfigured() bool { return s.configured }
+
+func (s *stubTokenizeBridge) TokenizeText(ctx context.Context, rawBody []byte) (int, []byte, error) {
+	s.calls.Add(1)
+	return s.fn(ctx, rawBody)
+}
+
+func TestProxy_TokenizeTextBridgeFallbackAndZeroPlaintext(t *testing.T) {
+	t.Parallel()
+
+	var upstreamTokenizeHits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/tokenize-text" {
+			upstreamTokenizeHits.Add(1)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(upstream.Close)
+
+	dbPath := filepath.Join(t.TempDir(), "tokenize-proxy.db")
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	st, err := store.Open(dbPath, logger)
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = st.Close(ctx)
+	})
+
+	rawKey, key, err := st.CreateKey(context.Background(), "Tokenize-Client")
+	if err != nil {
+		t.Fatalf("CreateKey: %v", err)
+	}
+
+	secretText := "SENSITIVE_TOKENIZE_PROMPT_999"
+	bridge := &stubTokenizeBridge{
+		configured: true,
+		fn: func(_ context.Context, rawBody []byte) (int, []byte, error) {
+			if !strings.Contains(string(rawBody), secretText) {
+				t.Errorf("bridge body missing text: %s", string(rawBody))
+			}
+			return http.StatusOK, []byte(`{"token_ids":[{"token_id":42,"string_token":"SENSITIVE_TOKENIZE_PROMPT_999"}]}`), nil
+		},
+	}
+
+	h, err := proxy.NewHandler(proxy.Options{
+		UpstreamBaseURL: upstream.URL,
+		UpstreamAPIKey:  "sk-internal",
+		Authenticator:   st,
+		Recorder:        st,
+		TokenizeBridge:  bridge,
+		Logger:          logger,
+	})
+	if err != nil {
+		t.Fatalf("NewHandler: %v", err)
+	}
+	gw := httptest.NewServer(h)
+	t.Cleanup(gw.Close)
+
+	// 1. Unauthenticated request must be 401 and never touch bridge.
+	unauthResp, err := http.Post(gw.URL+"/v1/tokenize-text", "application/json", strings.NewReader(`{"text":"x","model":"grok-4.6"}`))
+	if err != nil {
+		t.Fatalf("unauth POST: %v", err)
+	}
+	_ = unauthResp.Body.Close()
+	if unauthResp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauth status = %d, want 401", unauthResp.StatusCode)
+	}
+	if bridge.calls.Load() != 0 {
+		t.Fatalf("bridge should not be called on 401, got %d", bridge.calls.Load())
+	}
+
+	// 2. Authenticated POST /v1/tokenize-text uses bridge, returns 200 JSON, and avoids upstream 404.
+	req, _ := http.NewRequest(http.MethodPost, gw.URL+"/v1/tokenize-text", strings.NewReader(`{"text":"`+secretText+`","model":"grok-4.6"}`))
+	req.Header.Set("Authorization", "Bearer "+rawKey)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("auth POST /v1/tokenize-text: %v", err)
+	}
+	respBody, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", resp.StatusCode, string(respBody))
+	}
+	if !strings.Contains(string(respBody), `"token_id":42`) {
+		t.Fatalf("unexpected tokenize body: %s", string(respBody))
+	}
+	if upstreamTokenizeHits.Load() != 0 {
+		t.Fatalf("CLIProxyAPI should not receive /v1/tokenize-text when bridge is active, got %d hits", upstreamTokenizeHits.Load())
+	}
+
+	// 3. Oversized payload (> 4 MiB) is rejected with 413 without hitting bridge.
+	bigBody := `{"model":"grok-4.6","text":"` + strings.Repeat("a", 4<<20+64) + `"}`
+	reqBig, _ := http.NewRequest(http.MethodPost, gw.URL+"/v1/tokenize-text", strings.NewReader(bigBody))
+	reqBig.Header.Set("Authorization", "Bearer "+rawKey)
+	reqBig.Header.Set("Content-Type", "application/json")
+	respBig, err := http.DefaultClient.Do(reqBig)
+	if err != nil {
+		t.Fatalf("oversized POST: %v", err)
+	}
+	_ = respBig.Body.Close()
+	if respBig.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized status = %d, want 413", respBig.StatusCode)
+	}
+	if bridge.calls.Load() != 1 {
+		t.Fatalf("bridge should still have 1 call after 413, got %d", bridge.calls.Load())
+	}
+
+	// 4. Verify metadata logged and ZERO plaintext in SQLite + WAL.
+	if err := st.Flush(context.Background()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	logs, err := st.ListRecentLogsByKey(context.Background(), key.ID, 10)
+	if err != nil {
+		t.Fatalf("ListRecentLogsByKey: %v", err)
+	}
+	if len(logs) != 2 {
+		t.Fatalf("len(logs) = %d, want 2: %+v", len(logs), logs)
+	}
+	var found200 bool
+	for _, lg := range logs {
+		if lg.Endpoint == "/v1/tokenize-text" && lg.StatusCode == http.StatusOK && lg.Model == "grok-4.6" {
+			found200 = true
+		}
+	}
+	if !found200 {
+		t.Fatalf("expected 200 metadata log for /v1/tokenize-text, got %+v", logs)
+	}
+
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		raw, err := os.ReadFile(dbPath + suffix)
+		if err != nil {
+			continue
+		}
+		if bytes.Contains(raw, []byte(secretText)) {
+			t.Fatalf("tokenize plaintext leaked into %s", dbPath+suffix)
+		}
+	}
+
+	// 5. Degraded mode (bridge not configured) falls back to CLIProxyAPI reverse proxy.
+	bridge.configured = false
+	reqFallback, _ := http.NewRequest(http.MethodPost, gw.URL+"/v1/tokenize-text", strings.NewReader(`{"text":"hi","model":"grok-4.6"}`))
+	reqFallback.Header.Set("Authorization", "Bearer "+rawKey)
+	reqFallback.Header.Set("Content-Type", "application/json")
+	respFallback, err := http.DefaultClient.Do(reqFallback)
+	if err != nil {
+		t.Fatalf("fallback POST: %v", err)
+	}
+	_ = respFallback.Body.Close()
+	if respFallback.StatusCode != http.StatusNotFound || upstreamTokenizeHits.Load() != 1 {
+		t.Fatalf("expected fallback to upstream 404 (hits=1), got status=%d hits=%d", respFallback.StatusCode, upstreamTokenizeHits.Load())
+	}
+}

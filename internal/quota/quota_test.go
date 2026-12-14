@@ -330,3 +330,117 @@ func TestLimiter_SingleflightDedupesConcurrentUpstreamCalls(t *testing.T) {
 		}
 	}
 }
+
+func TestUpstreamClient_TokenizeTextBridgeAndAuthIndexCaching(t *testing.T) {
+	t.Parallel()
+
+	var authFilesCalls atomic.Int32
+	var apiCallHits atomic.Int32
+	var activeIdx atomic.Value
+	activeIdx.Store("xai-auth-v1")
+
+	fakeCPA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer mgmt-secret-123" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch r.URL.Path {
+		case "/v0/management/auth-files":
+			authFilesCalls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			idx := activeIdx.Load().(string)
+			_, _ = w.Write([]byte(`{"files":[{"auth_index":"` + idx + `","provider":"xai","status":"active"}]}`))
+		case "/v0/management/api-call":
+			apiCallHits.Add(1)
+			var req struct {
+				AuthIndex string            `json:"authIndex"`
+				Method    string            `json:"method"`
+				URL       string            `json:"url"`
+				Header    map[string]string `json:"header"`
+				Data      string            `json:"data"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Errorf("decode api-call: %v", err)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if req.Method != http.MethodPost || req.URL != "https://api.x.ai/v1/tokenize-text" {
+				t.Errorf("unexpected api-call target: %s %s", req.Method, req.URL)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if req.Header["Authorization"] != "Bearer $TOKEN$" {
+				t.Errorf("missing $TOKEN$ placeholder header: %+v", req.Header)
+			}
+			wantIdx := activeIdx.Load().(string)
+			if req.AuthIndex != wantIdx {
+				// Simulate rotated credential returning 401 on stale cached auth_index.
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`{"status_code":401,"body":"{\"error\":\"token expired\"}"}`))
+				return
+			}
+			if !strings.Contains(req.Data, `"hello"`) {
+				t.Errorf("unexpected request data: %s", req.Data)
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"status_code":200,"body":"{\"token_ids\":[{\"token_id\":101,\"string_token\":\"hello\"}]}"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(fakeCPA.Close)
+
+	client := quota.NewUpstreamClient(quota.UpstreamConfig{
+		CLIProxyBaseURL:    fakeCPA.URL,
+		CLIProxyMgmtSecret: "mgmt-secret-123",
+	})
+
+	// 6 concurrent startup burst calls should share a single auth-files lookup.
+	var wg sync.WaitGroup
+	errs := make(chan error, 6)
+	for range 6 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			st, body, err := client.TokenizeText(context.Background(), []byte(`{"text":"hello","model":"grok-4.6"}`))
+			if err != nil {
+				errs <- err
+				return
+			}
+			if st != http.StatusOK || !strings.Contains(string(body), `"token_id":101`) {
+				errs <- errors.New("unexpected tokenize response: " + string(body))
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+
+	if got := authFilesCalls.Load(); got != 1 {
+		t.Fatalf("expected 1 cached auth-files lookup across 6 concurrent calls, got %d", got)
+	}
+	if got := apiCallHits.Load(); got != 6 {
+		t.Fatalf("expected 6 api-call requests, got %d", got)
+	}
+
+	// Simulate credential rotation: stale auth_index gets 401 -> invalidates cache -> retries with new index.
+	activeIdx.Store("xai-auth-v2")
+	st, body, err := client.TokenizeText(context.Background(), []byte(`{"text":"hello","model":"grok-4.7"}`))
+	if err != nil {
+		t.Fatalf("TokenizeText after rotation: %v", err)
+	}
+	if st != http.StatusOK || !strings.Contains(string(body), `"token_id":101`) {
+		t.Fatalf("unexpected post-rotation response: status=%d body=%s", st, string(body))
+	}
+	if got := authFilesCalls.Load(); got != 2 {
+		t.Fatalf("expected 2nd auth-files lookup after 401 invalidation, got %d", got)
+	}
+
+	// Degraded client without management secret returns ErrManagementNotConfigured.
+	degraded := quota.NewUpstreamClient(quota.UpstreamConfig{CLIProxyBaseURL: fakeCPA.URL})
+	if _, _, err := degraded.TokenizeText(context.Background(), []byte(`{"text":"hello"}`)); !errors.Is(err, quota.ErrManagementNotConfigured) {
+		t.Fatalf("expected ErrManagementNotConfigured, got %v", err)
+	}
+}

@@ -1210,6 +1210,10 @@
             `xai_api_base_url = "${base}/v1"`,
             `models_base_url  = "${base}/v1"`,
             `models_list_url  = "${base}/v1/models"`,
+            ``,
+            `[features]`,
+            `# CLIProxyAPI v8.1.25 暂不支持 /v1/stt WebSocket 语音听写，关闭可避免 404`,
+            `voice_mode = false`,
           ].join('\n');
         } else if (activeTab === 'claude') {
           text = [
